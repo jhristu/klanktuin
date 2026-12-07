@@ -291,6 +291,9 @@ def build(out, review_wavs=False):
         ("marbleDropClip", "marble_drop"),
         ("arcadeMissClip", "miss"),
         ("hoopsShotClip", "shot"),
+        ("birdFlapClip", "flap"),
+        ("arcadeScoreClip", "score"),
+        ("birdCrashClip", "bird_crash"),
     )
     audio_dir = ROOT / "content/game_audio"
     effect_limits = {}
@@ -301,6 +304,7 @@ def build(out, review_wavs=False):
         ("mazeMusicClip", "maze_loop"),
         ("echoMusicClip", "echo_loop"),
         ("hoopsMusicClip", "hoops_loop"),
+        ("flappyMusicClip", "flappy_loop"),
     )
     music_seconds = {}
     music_symbols = []

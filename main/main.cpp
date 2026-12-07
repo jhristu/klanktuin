@@ -249,6 +249,7 @@ void appTask(void *) {
             const bool tilting=usesTilt(game);
             const auto remaining=model.breakRemaining(now);
             if(received)activity=now;
+            const bool flappy=game==ArcadeGame::Flappy;
             bool sleep=received&&event.type==EventType::Sleep;
             const bool leave=received&&(event.type==EventType::Back||event.type==EventType::Cycle);
             const bool expired=timed&&remaining==0;
@@ -260,7 +261,7 @@ void appTask(void *) {
                     if(game==ArcadeGame::Hoops) {
                         if(event.type==EventType::Press)arcade.press(event.beganAt);
                         else if(event.type==EventType::Release)arcade.release(event.endedAt);
-                    } else if(event.type==EventType::Tap)
+                    } else if(event.type==(flappy?EventType::Press:EventType::Tap) ||
                         arcade.tap(event.x,event.y);
                 }
                 uint16_t clip=NoClip;
@@ -372,7 +373,8 @@ void appTask(void *) {
                 const auto seed=esp_random();
                 if(game==ArcadeGame::Maze)maze.start(seed);
                 arcade.start(game,seed);
-                touchMode=game==ArcadeGame::Hoops?TouchMode::Hold:TouchMode::Tap;
+                touchMode=game==ArcadeGame::Hoops?TouchMode::Hold:
+                    game==ArcadeGame::Flappy?TouchMode::Press:TouchMode::Tap;
                 tiltReadErrors=0;
                 screenChangedAt=activity=now;
                 lastGameFrame=now-33;

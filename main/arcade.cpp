@@ -1,4 +1,5 @@
 // Echo and Hoops adapt the games in PartiallyFrozen/tilt-a-tron (LICENSE.upstream).
+// Flappy Bird uses newly drawn artwork and a short, forgiving course for the watch.
 #include "arcade.h"
 #include "content.h"
 #include <algorithm>
@@ -27,6 +28,13 @@ constexpr HoopsLook HoopsRoster[]={
 };
 constexpr int HoopsRosterSize=sizeof HoopsRoster/sizeof HoopsRoster[0];
 int hoopsWindow(int score) { return std::max(25,32-score); }
+constexpr int BirdX=134, BirdStartY=230, BirdRadius=13;
+// At BirdX the round panel begins below the top of the framebuffer.
+constexpr int FlightCeiling=24, GroundY=380;
+constexpr int GateWidth=62, GateSpacing=152, RimOverhang=3, RimHeight=21;
+constexpr float CrashTime=0.35f;
+constexpr auto FlightInk=rgb(49,44,35);
+constexpr FlightTheme FlightThemes[]={FlightTheme::Day,FlightTheme::Sunset,FlightTheme::Night};
 constexpr int EchoInner=90,EchoOuter=225,EchoHub=76,EchoGap=6;
 constexpr auto EchoDark=rgb(8,10,16), EchoHubFace=rgb(18,22,32);
 constexpr auto EchoText=rgb(242,249,250), EchoFeedback=rgb(163,180,198);
@@ -41,6 +49,7 @@ constexpr EchoPadColors EchoPads[4][2]={
 };
 constexpr struct { ArcadeGame game; const char *name; } PickerGames[]={
     {ArcadeGame::Maze,"KNIKKERS"}, {ArcadeGame::Echo,"ECHO"}, {ArcadeGame::Hoops,"HOOPS"},
+    {ArcadeGame::Flappy,"FLAPPY BIRD"},
 };
 constexpr int PickerTop=92, PickerWidth=294, PickerHeight=50, PickerStride=60;
 
@@ -56,6 +65,314 @@ void pill(Gfx &g,int x,int y,int w,int h,wc::Color color) {
     g.fillCircle(x+h/2,y+h/2,h/2,color);
     g.fillCircle(x+w-h/2,y+h/2,h/2,color);
     g.fillRect(x+h/2,y,w-h,h,color);
+}
+
+void bird(Gfx &g,int x,int y,int scale=3) {
+    constexpr char sprite[][18]={
+        ".....######......",
+        "...##RRRRWW##....",
+        "..#RRRRR#WWWW#...",
+        ".#RRRRRR#WW#W#...",
+        ".###RRRR#WW#W#...",
+        "#LLL#RRRR#WW#....",
+        "#LLLL#RRR#######.",
+        ".#LL#RRR#YYYYYYY#",
+        "..##RRRR#YY######",
+        "...#OOORR#YYYYY#.",
+        "....##OOOO#####..",
+        "......####.......",
+    };
+    constexpr char shades[]=".#RWLOY";
+    constexpr wc::Color colors[]={0,FlightInk,rgb(246,102,47),rgb(255,255,247),
+                                  rgb(250,237,192),rgb(187,66,34),rgb(255,199,66)};
+    for(int row=0;row<12;++row) {
+        int col=0;
+        while(col<17) {
+            const int start=col;
+            const char pixel=sprite[row][col++];
+            while(col<17&&sprite[row][col]==pixel)++col;
+            if(pixel=='.')continue;
+            const char *shade=std::find(shades,shades+sizeof(shades)-1,pixel);
+            g.fillRect(x+(start-8)*scale,y+(row-6)*scale,(col-start)*scale,scale,colors[shade-shades]);
+        }
+    }
+}
+
+wc::Color mix(wc::Color under,wc::Color over,unsigned coverage);
+
+struct SkyStop { int y; wc::Color color; };
+constexpr SkyStop SunsetSky[]={
+    {0,rgb(52,30,84)}, {92,rgb(96,43,102)}, {184,rgb(184,74,108)},
+    {268,rgb(242,132,95)}, {GroundY,rgb(255,204,125)},
+};
+constexpr int SunsetSkyCount=sizeof SunsetSky/sizeof SunsetSky[0];
+constexpr SkyStop NightSky[]={
+    {0,rgb(5,8,24)}, {120,rgb(9,15,38)},
+    {250,rgb(16,28,54)}, {GroundY,rgb(30,52,80)},
+};
+constexpr int NightSkyCount=sizeof NightSky/sizeof NightSky[0];
+
+wc::Color skyAt(const SkyStop *stops,int count,int y) {
+    int i=0;
+    while(i<count-2&&y>=stops[i+1].y)++i;
+    const int span=stops[i+1].y-stops[i].y;
+    const int offset=std::clamp(y-stops[i].y,0,span);
+    return mix(stops[i].color,stops[i+1].color,unsigned(span?offset*255/span:255));
+}
+
+void skyGradient(Gfx &g,const SkyStop *stops,int count) {
+    for(int y=0;y<GroundY;++y)g.fillRect(0,y,Gfx::W,1,skyAt(stops,count,y));
+}
+
+void sunsetSun(Gfx &g) {
+    constexpr int SunX=352, SunY=258;
+    const auto sky=skyAt(SunsetSky,SunsetSkyCount,SunY);
+    g.fillCircle(SunX,SunY,66,mix(sky,rgb(255,174,110),48));
+    g.fillCircle(SunX,SunY,53,mix(sky,rgb(255,196,124),116));
+    g.fillCircle(SunX,SunY,41,rgb(255,228,154));
+}
+
+void sunsetCloud(Gfx &g,int x,int y,int w) {
+    constexpr auto Body=rgb(112,57,94), Under=rgb(255,158,116);
+    pill(g,x,y+6,w-10,9,Under);
+    pill(g,x+6,y,w-16,14,Body);
+    g.fillCircle(x+w/3,y,10,Body);
+    g.fillCircle(x+w*2/3,y-4,13,Body);
+}
+
+void nightStars(Gfx &g) {
+    struct Star { int x, y; bool bright; };
+    constexpr Star stars[]={
+        {54,176,false},{83,212,false},{108,150,false},{126,248,false},
+        {150,132,true},{171,191,false},{190,118,false},{204,167,false},
+        {219,214,true},{246,150,false},{263,104,false},{281,132,true},
+        {300,178,false},{318,222,false},{336,160,false},{365,205,false},
+        {387,158,true},{406,238,false},{73,246,false},{98,286,false},
+        {130,305,false},{300,286,false},{356,306,false},{411,282,false},
+        {273,236,true},{143,212,false},
+    };
+    constexpr auto Dim=rgb(150,172,206), Bright=rgb(240,247,255);
+    for(const auto &star:stars) {
+        if(star.bright) {
+            g.vline(star.x,star.y-2,5,Bright);
+            g.hline(star.x-2,star.y,5,Bright);
+        } else g.fillRect(star.x,star.y,2,2,Dim);
+    }
+}
+
+void nightMoon(Gfx &g) {
+    constexpr int MoonX=350, MoonY=112;
+    const auto sky=skyAt(NightSky,NightSkyCount,MoonY);
+    g.fillCircle(MoonX,MoonY,58,mix(sky,rgb(196,214,236),40));
+    g.fillCircle(MoonX,MoonY,45,mix(sky,rgb(225,232,236),84));
+    g.fillCircle(MoonX,MoonY,34,rgb(246,240,214));
+    g.fillCircle(MoonX-9,MoonY-9,7,rgb(219,211,184));
+    g.fillCircle(MoonX+8,MoonY+8,9,rgb(224,216,188));
+    g.fillCircle(MoonX-5,MoonY+14,4,rgb(232,224,196));
+}
+
+void nightCloud(Gfx &g,int x,int y,int w) {
+    constexpr auto Body=rgb(25,37,64), Rim=rgb(56,76,110);
+    pill(g,x,y,w,7,Body);
+    pill(g,x+18,y-5,w-42,8,Body);
+    g.hline(x+10,y+7,w-24,Rim);
+}
+
+struct SkylineStyle { wc::Color body, roof, window, darkWindow; int litEvery; };
+
+void flightSkyline(Gfx &g,const SkylineStyle &style) {
+    constexpr int Roofs[]={343,350,326,337,347,328,339};
+    for(int i=0,x=0;x<Gfx::W;++i,x+=29) {
+        const int roof=Roofs[i%7];
+        g.fillRect(x,roof+4,23,GroundY-roof-4,style.body);
+        g.fillRect(x+4,roof,15,4,style.roof);
+        int row=0;
+        for(int y=roof+9;y<GroundY-12;y+=9,++row) {
+            const bool lit=style.litEvery==0||(i+row)%style.litEvery==0;
+            const auto window=lit?style.window:style.darkWindow;
+            g.fillRect(x+5,y,4,5,window);
+            g.fillRect(x+14,y,4,5,window);
+        }
+    }
+}
+
+void flightBushes(Gfx &g,wc::Color body,wc::Color crown) {
+    for(int x=-8;x<Gfx::W;x+=46) {
+        const int top=348+(x+8)%5*3;
+        g.fillRect(x,top+9,46,GroundY-top-9,body);
+        g.fillRect(x+4,top+4,38,5,body);
+        g.fillRect(x+11,top,23,4,crown);
+    }
+}
+
+void flightDayLandscape(Gfx &g) {
+    g.clear(rgb(79,180,195));
+    constexpr auto Cloud=rgb(227,247,210), Skyline=rgb(165,219,191);
+    constexpr auto Windows=rgb(198,235,201), Bush=rgb(132,216,115);
+    g.fillRect(0,320,Gfx::W,GroundY-320,Cloud);
+    constexpr int CloudTops[]={293,304,298,288,297,303,291,299};
+    for(int i=0,x=-8;x<Gfx::W;++i,x+=62) {
+        const int top=CloudTops[i%8];
+        g.fillRect(x,top+14,60,320-top-14,Cloud);
+        g.fillRect(x+5,top+8,50,12,Cloud);
+        g.fillRect(x+13,top+3,34,10,Cloud);
+        g.fillRect(x+22,top,17,5,Cloud);
+    }
+    flightSkyline(g,{Skyline,Skyline,Windows,Windows,0});
+    flightBushes(g,Bush,Bush);
+}
+
+void flightSunsetLandscape(Gfx &g) {
+    skyGradient(g,SunsetSky,SunsetSkyCount);
+    sunsetSun(g);
+    sunsetCloud(g,18,122,132);
+    sunsetCloud(g,250,108,150);
+    sunsetCloud(g,58,196,104);
+    sunsetCloud(g,316,176,116);
+    flightSkyline(g,{rgb(64,33,68),rgb(64,33,68),rgb(255,188,108),rgb(96,52,88),0});
+    flightBushes(g,rgb(78,40,70),rgb(108,56,88));
+}
+
+void flightNightLandscape(Gfx &g) {
+    skyGradient(g,NightSky,NightSkyCount);
+    nightStars(g);
+    nightMoon(g);
+    nightCloud(g,34,152,118);
+    nightCloud(g,238,226,142);
+    nightCloud(g,62,262,92);
+    flightSkyline(g,{rgb(10,16,32),rgb(10,16,32),rgb(255,206,122),rgb(20,29,46),3});
+    flightBushes(g,rgb(9,26,30),rgb(24,48,50));
+}
+
+void flightLandscape(Gfx &g,FlightTheme theme) {
+    if(theme==FlightTheme::Sunset)flightSunsetLandscape(g);
+    else if(theme==FlightTheme::Night)flightNightLandscape(g);
+    else flightDayLandscape(g);
+}
+
+struct GroundStyle {
+    wc::Color base, edge, lip, grass, stripe, low, foot;
+};
+constexpr GroundStyle DayGround={
+    rgb(222,212,141),FlightInk,rgb(224,243,142),rgb(174,217,92),
+    rgb(125,189,69),rgb(99,145,59),rgb(199,180,106),
+};
+constexpr GroundStyle SunsetGround={
+    rgb(96,56,74),rgb(38,24,44),rgb(255,176,120),rgb(150,78,92),
+    rgb(112,54,76),rgb(72,42,62),rgb(120,72,84),
+};
+constexpr GroundStyle NightGround={
+    rgb(28,42,50),rgb(6,10,20),rgb(92,134,126),rgb(20,44,42),
+    rgb(12,32,32),rgb(8,20,24),rgb(36,54,56),
+};
+
+void flightGround(Gfx &g,FlightTheme theme) {
+    const auto &style=theme==FlightTheme::Sunset?SunsetGround:
+                      theme==FlightTheme::Night?NightGround:DayGround;
+    g.fillRect(0,GroundY,Gfx::W,Gfx::H-GroundY,style.base);
+    g.fillRect(0,GroundY,Gfx::W,3,style.edge);
+    g.fillRect(0,GroundY+3,Gfx::W,3,style.lip);
+    g.fillRect(0,GroundY+6,Gfx::W,15,style.grass);
+    for(int x=-16;x<Gfx::W;x+=26)
+        for(int step=0;step<5;++step)
+            g.fillRect(x-step*3,GroundY+6+step*3,12,3,style.stripe);
+    g.fillRect(0,GroundY+21,Gfx::W,3,style.low);
+    g.fillRect(0,GroundY+24,Gfx::W,4,style.foot);
+}
+
+struct PipeColors { wc::Color ink, band[10]; };
+constexpr PipeColors DayPipes={
+    FlightInk,
+    {rgb(102,143,58),rgb(135,173,68),rgb(163,197,79),rgb(195,225,101),
+     rgb(219,242,121),rgb(199,226,103),rgb(158,191,75),rgb(118,153,57),
+     rgb(86,119,46),rgb(63,86,37)},
+};
+constexpr PipeColors SunsetPipes={
+    rgb(48,24,34),
+    {rgb(78,38,40),rgb(108,50,40),rgb(138,62,42),rgb(174,80,46),
+     rgb(206,102,54),rgb(232,124,62),rgb(246,146,72),rgb(210,110,54),
+     rgb(164,78,46),rgb(112,48,38)},
+};
+constexpr PipeColors NightPipes={
+    rgb(4,10,18),
+    {rgb(10,34,34),rgb(16,48,44),rgb(22,64,56),rgb(30,84,70),
+     rgb(40,106,86),rgb(54,130,104),rgb(44,112,92),rgb(32,88,76),
+     rgb(22,64,58),rgb(14,42,40)},
+};
+
+void pipeSection(Gfx &g,int x,int y,int width,int height,const PipeColors &colors) {
+    // Narrow color bands give the pipe the rounded, backlit edge of the reference.
+    g.fillRect(x,y,width,height,colors.ink);
+    for(int i=0;i<10;++i) {
+        const int left=3+i*(width-6)/10,right=3+(i+1)*(width-6)/10;
+        g.fillRect(x+left,y+3,right-left,height-6,colors.band[i]);
+    }
+}
+
+void flightPipe(Gfx &g,int x,int upper,int lower,const PipeColors &colors) {
+    pipeSection(g,x,-3,GateWidth,upper-RimHeight+6,colors);
+    pipeSection(g,x,lower+RimHeight-3,GateWidth,GroundY-lower-RimHeight+6,colors);
+    pipeSection(g,x-RimOverhang,upper-RimHeight,GateWidth+2*RimOverhang,RimHeight,colors);
+    pipeSection(g,x-RimOverhang,lower,GateWidth+2*RimOverhang,RimHeight,colors);
+}
+
+void flightScore(Gfx &g,int score,FlightTheme theme) {
+    constexpr uint16_t Digits[]={
+        0b111'101'101'101'111, 0b010'110'010'010'111,
+        0b111'001'111'100'111, 0b111'001'111'001'111,
+        0b101'101'111'001'001, 0b111'100'111'001'111,
+        0b111'100'111'101'111, 0b111'001'001'001'001,
+        0b111'101'111'101'111, 0b111'101'111'001'111,
+    };
+    char points[12];
+    const int count=std::snprintf(points,sizeof(points),"%d",score);
+    constexpr int DigitWidth=24, Advance=34, Top=63;
+    const int left=CX-((count-1)*Advance+DigitWidth)/2;
+    const auto ink=theme==FlightTheme::Sunset?rgb(58,28,52):
+                   theme==FlightTheme::Night?rgb(8,13,26):FlightInk;
+    const auto face=theme==FlightTheme::Sunset?rgb(255,236,198):
+                    theme==FlightTheme::Night?rgb(255,232,176):rgb(255,255,247);
+    for(int edge:{3,0}) {
+        const auto color=edge?ink:face;
+        for(int i=0;i<count;++i) {
+            const auto digit=Digits[points[i]-'0'];
+            for(int row=0;row<5;++row)
+                for(int col=0;col<3;++col)
+                    if(digit&(1u<<(14-row*3-col)))
+                        g.fillRect(left+i*Advance+col*8-edge,Top+row*7-edge,
+                                   8+2*edge,7+2*edge,color);
+        }
+    }
+}
+
+void flightCrash(Gfx &g,float progress) {
+    constexpr auto CrashInk=rgb(20,25,32), Coral=rgb(255,136,100);
+    auto *pixels=g.pixels();
+    for(int i=0;i<Gfx::W*Gfx::H;++i) {
+        const auto color=wc::Color(pixels[i]>>8|pixels[i]<<8);
+        const auto dim=(color&0xf7de)>>1; // Halve each RGB565 channel independently.
+        pixels[i]=wc::Color(dim>>8|dim<<8);
+    }
+
+    // Jolt the whole scene sideways, then let it snap back before retry.
+    const float jolt=std::min(1.0f,2.5f*progress);
+    const int offset=int(14*(1-jolt)*(1-3*jolt));
+    if(offset) {
+        const int shift=std::abs(offset);
+        const bool right=offset>0;
+        for(int row=0;row<Gfx::H;++row) {
+            auto *line=pixels+row*Gfx::W;
+            const auto edge=line[right?0:Gfx::W-1];
+            std::memmove(line+(right?shift:0),line+(right?0:shift),
+                         (Gfx::W-shift)*sizeof(*line));
+            std::fill_n(line+(right?0:Gfx::W-shift),shift,edge);
+        }
+    }
+    g.markAllDirty();
+
+    g.fillRect(CX-106,181,212,90,CrashInk);
+    g.textCentered(CX,211,"BOTS!",Coral,5,true);
+    if(progress>=1)g.textCentered(CX,247,"TIK OPNIEUW",Cream,2,true);
 }
 
 constexpr int square(int x) { return x*x; }
@@ -209,6 +526,8 @@ void Arcade::start(ArcadeGame game,uint32_t seed) {
     echo_.lit=-1;
     hoops_={Shot::Aim,0,float(CX-HoopsTravel),0,1,0,ShotResult::OffTarget,0};
     if(game_==ArcadeGame::Hoops)hoops_.player=randomPlayer();
+    bird_={};
+    if(game_==ArcadeGame::Flappy)prepareFlight();
 }
 
 uint16_t Arcade::takeSound() {
@@ -224,6 +543,7 @@ uint16_t Arcade::musicClip() const {
         return echo_.phase==EchoPhase::Ready || echo_.phase==EchoPhase::Lost
             ? echoMusicClip : NoClip;
     case ArcadeGame::Hoops: return hoopsMusicClip;
+    case ArcadeGame::Flappy: return bird_.phase==Flight::Flying ? flappyMusicClip : NoClip;
     case ArcadeGame::Maze: return mazeMusicClip;
     }
     return NoClip;
@@ -236,6 +556,9 @@ bool Arcade::roundInProgress() const {
         return echo_.phase==EchoPhase::Input || echo_.phase==EchoPhase::Good ||
             (echo_.phase==EchoPhase::Show && (echo_.score==0 || echo_.index>=0));
     case ArcadeGame::Hoops: return hoops_.phase!=Shot::Aim;
+    case ArcadeGame::Flappy:
+        return bird_.phase==Flight::Flying ||
+            (bird_.phase==Flight::Crashed && bird_.time<CrashTime);
     case ArcadeGame::Maze: return false; // The marble board is managed by Maze.
     }
     return false;
@@ -360,14 +683,79 @@ void Arcade::release(int64_t nowMs) {
     dirty_=true;
 }
 
+void Arcade::prepareFlight() {
+    bird_.score=0;
+    bird_.y=BirdStartY;
+    bird_.speed=-190;
+    bird_.time=0;
+    float x=257;
+    for(auto &gate:bird_.gates) {
+        gate={x,188+int(random(63)),false};
+        x+=GateSpacing;
+    }
+    // Pick the sky after the gates so a seeded course keeps its layout.
+    bird_.theme=FlightThemes[random(3)];
+}
+
+void Arcade::fly(float dt) {
+    auto &b=bird_;
+    if(b.phase==Flight::Ready)return;
+    if(b.phase==Flight::Crashed) {
+        if(b.time<CrashTime) {
+            b.time=std::min(b.time+dt,CrashTime);
+            dirty_=true;
+        }
+        return;
+    }
+    dirty_=true;
+    b.speed=std::min(b.speed+610*dt,310.0f);
+    b.y+=b.speed*dt;
+    const float speed=104+std::min(72,b.score*5);
+    const int halfGap=std::max(57,72-b.score);
+    bool hit=b.y-BirdRadius<=FlightCeiling || b.y+BirdRadius>=GroundY;
+    for(auto &gate:b.gates)gate.x-=speed*dt;
+    for(auto &gate:b.gates) {
+        if(gate.x+GateWidth+RimOverhang<=0) {
+            float rightmost=gate.x;
+            for(const auto &other:b.gates)rightmost=std::max(rightmost,other.x);
+            gate={rightmost+GateSpacing,188+int(random(63)),false};
+        }
+        if(BirdX+BirdRadius>gate.x-RimOverhang && BirdX-BirdRadius<gate.x+GateWidth+RimOverhang)
+            hit|=b.y-BirdRadius<gate.center-halfGap || b.y+BirdRadius>gate.center+halfGap;
+        if(!hit && !gate.passed && gate.x+GateWidth+RimOverhang<BirdX-BirdRadius) {
+            gate.passed=true;
+            ++b.score;
+            sound_=arcadeScoreClip;
+        }
+    }
+    if(hit) {
+        b.phase=Flight::Crashed;
+        b.time=0;
+        b.y=std::clamp(b.y,float(FlightCeiling+BirdRadius),float(GroundY-BirdRadius));
+        sound_=birdCrashClip;
+    }
+}
+
 void Arcade::step(float dt) {
     dt=std::clamp(dt,0.0f,0.05f);
     if(game_==ArcadeGame::Echo)echoStep(dt);
     else if(game_==ArcadeGame::Hoops)hoopsStep(dt);
+    else if(game_==ArcadeGame::Flappy)fly(dt);
 }
 
 void Arcade::tap(int x,int y) {
     if(game_==ArcadeGame::Echo)echoTap(x,y);
+    else if(game_==ArcadeGame::Flappy) {
+        if(bird_.phase==Flight::Flying)bird_.speed=-216;
+        else if(bird_.phase==Flight::Ready)bird_.phase=Flight::Flying;
+        else if(bird_.time>=CrashTime) {
+            prepareFlight();
+            bird_.phase=Flight::Flying;
+            firstFrame_=true; // Replace the crash treatment below the sky clip as well.
+        } else return;
+        sound_=birdFlapClip;
+        dirty_=true;
+    }
 }
 
 void Arcade::drawEcho(Gfx &g) const {
@@ -499,7 +887,34 @@ void Arcade::drawHoops(Gfx &g,int64_t nowMs) const {
     g.clearClip();
 }
 
+void Arcade::drawFlight(Gfx &g) const {
+    const auto &b=bird_;
+    const bool crashed=b.phase==Flight::Crashed;
+    if(firstFrame_||crashed)flightGround(g,b.theme);
+    g.setClip(0,0,Gfx::W,GroundY);
+    flightLandscape(g,b.theme);
+    const auto &pipes=b.theme==FlightTheme::Sunset?SunsetPipes:
+                      b.theme==FlightTheme::Night?NightPipes:DayPipes;
+    const int halfGap=std::max(57,72-b.score);
+    for(const auto &gate:b.gates) {
+        const int x=int(gate.x);
+        if(x-RimOverhang<Gfx::W)
+            flightPipe(g,x,gate.center-halfGap,gate.center+halfGap,pipes);
+    }
+    const float fall=crashed?b.time/CrashTime:0;
+    const int birdX=BirdX-int(28*fall*(2-fall));
+    const int birdY=int(b.y+(GroundY-BirdRadius-b.y)*fall*fall);
+    bird(g,birdX,birdY);
+    g.clearClip();
+    if(crashed)flightCrash(g,fall);
+    flightScore(g,b.score,b.theme);
+}
+
 void Arcade::draw(Gfx &g,int64_t nowMs) const {
+    if(game_==ArcadeGame::Flappy) {
+        drawFlight(g);
+        return;
+    }
     if(game_==ArcadeGame::Echo) {
         drawEcho(g);
         return;
@@ -526,6 +941,7 @@ void Arcade::drawPicker(Gfx &g) {
         } else if(row.game==ArcadeGame::Echo) {
             for(int j=0;j<4;++j)g.fillCircle(x+(j%2?7:-7),cy+(j/2?7:-7),5,EchoPads[j][1].face);
         } else if(row.game==ArcadeGame::Hoops) hoopsBall(g,x,cy);
+        else if(row.game==ArcadeGame::Flappy) bird(g,x,cy,2);
         y+=PickerStride;
     }
 }

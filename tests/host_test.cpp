@@ -250,12 +250,13 @@ int main(int argc,char **argv) {
     assert(Arcade::pick(233,117,picked)&&picked==ArcadeGame::Maze);
     assert(Arcade::pick(233,177,picked)&&picked==ArcadeGame::Echo);
     assert(Arcade::pick(233,237,picked)&&picked==ArcadeGame::Hoops);
+    assert(Arcade::pick(233,297,picked)&&picked==ArcadeGame::Flappy);
     assert(!Arcade::pick(233,325,picked)); // gap between rows
     assert(!Arcade::pick(233,390,picked));
     assert(!Arcade::pick(90,417,picked));
-    for (uint32_t i=0;i<3;++i) {
+    for (uint32_t i=0;i<4;++i) {
         assert(Arcade::pick(233,117+60*i,picked));
-        assert(Arcade::randomGame(i)==picked&&Arcade::randomGame(i+3)==picked);
+        assert(Arcade::randomGame(i)==picked&&Arcade::randomGame(i+4)==picked);
     }
     nav.enterArcade();
     nav.tick(3000+Model::BreakMs,false);
@@ -403,10 +404,80 @@ int main(int argc,char **argv) {
         arcade.presented();
     }
 
+    arcade.start(ArcadeGame::Flappy,42);
+    assert(arcade.musicClip()==NoClip&&!arcade.roundInProgress());
+    arcade.draw(gfx);
+    save(gfx,std::string(argv[2])+"/flappy.ppm");
+    const int formerReturn=420*wc::Gfx::W+wc::Gfx::CX;
+    const auto ground=gfx.pixels()[formerReturn];
+    assert(ground==wc::rgb(222,212,141)); // The former footer is part of the scene.
+    assert(arcade.flightTheme()==FlightTheme::Day);
+    arcade.presented();
+    arcade.tap(150,240);
+    assert(arcade.musicClip()==flappyMusicClip&&arcade.takeSound()==birdFlapClip);
+    bool clearedGate=false;
+    for(int flap=0;flap<6;++flap) {
+        stepArcade(27);
+        clearedGate|=arcade.takeSound()==arcadeScoreClip;
+        arcade.tap(150,240);
+    }
+    assert(clearedGate);
+    arcade.draw(gfx);
+    assert(gfx.pixels()[formerReturn]==ground); // Flight preserves the static ground.
+
+    // Each start picks one of three skies; the seed makes the preview repeatable.
+    arcade.start(ArcadeGame::Flappy,2);
+    assert(arcade.flightTheme()==FlightTheme::Sunset);
+    arcade.draw(gfx);
+    assert(gfx.pixels()[formerReturn]==wc::rgb(96,56,74));
+    save(gfx,std::string(argv[2])+"/flappy-sunset.ppm");
+    arcade.start(ArcadeGame::Flappy,1);
+    assert(arcade.flightTheme()==FlightTheme::Night);
+    arcade.draw(gfx);
+    assert(gfx.pixels()[formerReturn]==wc::rgb(28,42,50));
+    save(gfx,std::string(argv[2])+"/flappy-night.ppm");
+    int skies=0;
+    for(uint32_t seed=1;seed<=12;++seed) {
+        arcade.start(ArcadeGame::Flappy,seed);
+        skies|=1<<int(arcade.flightTheme());
+    }
+    assert(skies==7); // All three themes are reachable.
+
+    // With seed 42, these flaps put the bird at the first pipe's upper rim.
+    arcade.start(ArcadeGame::Flappy,42);
+    arcade.tap(150,240);
+    stepArcade(18);
+    arcade.tap(150,240);
+    stepArcade(18);
+    arcade.tap(150,240);
+    stepArcade(5);
+    assert(arcade.takeSound()==birdFlapClip);
+    stepArcade(1);
+    assert(arcade.musicClip()==NoClip&&arcade.takeSound()==birdCrashClip);
+    assert(arcade.roundInProgress());
+    arcade.draw(gfx);
+    assert(gfx.pixels()[formerReturn]!=ground); // The crash affects the whole scene.
+    const std::vector<wc::Color> impact(gfx.pixels(),gfx.pixels()+wc::Gfx::W*wc::Gfx::H);
+    arcade.presented();
+    arcade.tap(150,240);
+    assert(!arcade.dirty()); // The impact tap can't skip straight into a new flight.
+    stepArcade(16);
+    assert(arcade.takeSound()==NoClip&&!arcade.roundInProgress());
+    arcade.draw(gfx);
+    assert(!std::equal(impact.begin(),impact.end(),gfx.pixels()));
+    save(gfx,std::string(argv[2])+"/flappy-crash.ppm");
+    arcade.presented();
+    stepArcade(10);
+    assert(!arcade.dirty());
+    arcade.tap(150,240);
+    assert(arcade.flightTheme()==FlightTheme::Night); // A retry rolls a new sky.
+    arcade.draw(gfx);
+    assert(gfx.pixels()[formerReturn]==wc::rgb(28,42,50)); // Retrying paints the new scene.
+
     // At rest the pixels are stable; tilting down moves the marble on this board.
     arcade.start(ArcadeGame::Maze,42);
     assert(arcade.musicClip()==mazeMusicClip);
-    for (auto id : {mazeMusicClip,echoMusicClip,hoopsMusicClip}) {
+    for (auto id : {mazeMusicClip,echoMusicClip,hoopsMusicClip,flappyMusicClip}) {
         assert(id<musicClipCount && musicClips[id].rate==OutputRate/2);
         assert(outputSamples(musicClips[id])>10*OutputRate);
         assert(musicClips[id].offset+musicClips[id].bytes<=musicBlob.size());

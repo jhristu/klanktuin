@@ -2,7 +2,8 @@
 #include "engine/gfx.h"
 
 namespace kt {
-enum class ArcadeGame { Maze, Echo, Hoops };
+enum class ArcadeGame { Maze, Echo, Hoops, Flappy };
+enum class FlightTheme { Day, Sunset, Night };
 
 constexpr bool usesTilt(ArcadeGame game) {
     return game==ArcadeGame::Maze;
@@ -19,6 +20,7 @@ public:
     uint16_t takeSound();
     uint16_t musicClip() const;
     bool roundInProgress() const;
+    FlightTheme flightTheme() const { return bird_.theme; }
     uint8_t hoopsShooter() const { return hoops_.player; }
     bool dirty() const { return dirty_; }
     void presented() { dirty_ = false; firstFrame_ = false; }
@@ -62,5 +64,17 @@ private:
     void hoopsStep(float dt);
     void drawHoops(wc::Gfx &gfx, int64_t nowMs) const;
 
+    enum class Flight { Ready, Flying, Crashed };
+    struct Gate { float x; int center; bool passed; };
+    struct {
+        Flight phase;
+        FlightTheme theme;
+        Gate gates[4];
+        int score;
+        float y, speed, time;
+    } bird_{};
+    void prepareFlight();
+    void fly(float dt);
+    void drawFlight(wc::Gfx &gfx) const;
 };
 }
