@@ -1,0 +1,20 @@
+{
+  "repository": "https://github.com/PartiallyFrozen/tilt-a-tron",
+  "revision": "7fba6731300c359509c5768e314fb27b97be8529",
+  "imported_file_sha256": {
+    "components/board/display.c": "01ab9e76df9043a6dd00df308b534bc7ad625dadcf879298944606e1ccf0cd6c",
+    "components/board/pmu.c": "af95ee96eb9c8df78f82ca7728df39452d4ae5e4cc5e39e26475a9936dd062da",
+    "components/board/CMakeLists.txt": "1e43814e434ded581c83fac46b768107152ed5e1ef9e28ed33b70a9532a4caa5",
+    "components/board/buttons.c": "afea888d265aa95049e8278e729856654644dd7d38ccc096ae17ac6e47fa3f37",
+    "components/board/board.c": "274937cab76da52159cc6770a4adac139ee6a504e919a274f87befb253e2a5cc",
+    "components/board/idf_component.yml": "ff5f31cab3e6bd2ab3d68c3b3d16ccff20fb3cc82d1bbf38afed2e2dc18d4b05",
+    "components/board/touch.c": "f749fe4a26cd21facb5d9ff6eb7d5f584559f74c60e577b505a346d9906ac0c8",
+    "components/board/imu.c": "ee5598a9edc7c8ea118b8935db318540dfffadeac00e4e7a21e2e80c49111792",
+    "components/board/include/board/pins.h": "e7090e5987f75c8e0aa2e1d110f360fbeb164232ea8b0bc76f546014cd5e86ef",
+    "components/board/include/board/board.h": "82aa13ca32415a2ff7c3b622cbc1b8d38cc75f4821edaf850fb144f786a5c031",
+    "components/engine/gfx.cpp": "48907ff74e53745cb6b7383f0d5658cd6abb647c092d09fdbb0648ff2021e6f2",
+    "components/engine/font5x7.cpp": "878c55551ce9abee24969d30ec3dfa8156bd767b2d552e73a5bca5c36f1cbe04",
+    "components/engine/include/engine/gfx.h": "f99be2fa7fb402042ea0ea40fdd8fc23e25770055d067e34758d55dee5c8c6ee",
+    "LICENSE": "b038c3475a2a741850eb4d3abcc17ea45b9cfc93cce54b7d431d4bde78e312c1"
+  }
+}

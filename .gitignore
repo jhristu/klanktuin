@@ -1,0 +1,8 @@
+build*/
+managed_components/
+.venv/
+sdkconfig
+sdkconfig.old
+__pycache__/
+generated/
+.env
