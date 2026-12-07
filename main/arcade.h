@@ -1,18 +1,18 @@
 #pragma once
-#include "engine/gfx.h"
+#include "grand_prix.h"
 
 namespace kt {
-enum class ArcadeGame { Maze, Echo, Hoops, Flappy };
+enum class ArcadeGame { Maze, Echo, Hoops, Flappy, GrandPrix };
 enum class FlightTheme { Day, Sunset, Night };
 
 constexpr bool usesTilt(ArcadeGame game) {
-    return game==ArcadeGame::Maze;
+    return game==ArcadeGame::Maze || game==ArcadeGame::GrandPrix;
 }
 
 class Arcade {
 public:
     void start(ArcadeGame game, uint32_t seed);
-    void step(float dt);
+    void step(float dt, float xTilt=0, float yTilt=0);
     void tap(int x, int y);
     void press(int64_t nowMs);
     void release(int64_t nowMs);
@@ -23,6 +23,7 @@ public:
     FlightTheme flightTheme() const { return bird_.theme; }
     uint8_t hoopsShooter() const { return hoops_.player; }
     bool dirty() const { return dirty_; }
+    bool keepAwake() const { return game_==ArcadeGame::GrandPrix && grandPrix_.moving(); }
     void presented() { dirty_ = false; firstFrame_ = false; }
 
     static void drawPicker(wc::Gfx &gfx);
@@ -76,5 +77,6 @@ private:
     void prepareFlight();
     void fly(float dt);
     void drawFlight(wc::Gfx &gfx) const;
+    GrandPrix grandPrix_;
 };
 }

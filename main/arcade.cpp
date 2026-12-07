@@ -49,7 +49,7 @@ constexpr EchoPadColors EchoPads[4][2]={
 };
 constexpr struct { ArcadeGame game; const char *name; } PickerGames[]={
     {ArcadeGame::Maze,"KNIKKERS"}, {ArcadeGame::Echo,"ECHO"}, {ArcadeGame::Hoops,"HOOPS"},
-    {ArcadeGame::Flappy,"FLAPPY BIRD"},
+    {ArcadeGame::Flappy,"FLAPPY BIRD"}, {ArcadeGame::GrandPrix,"GRAND PRIX"},
 };
 constexpr int PickerTop=92, PickerWidth=294, PickerHeight=50, PickerStride=60;
 
@@ -528,6 +528,7 @@ void Arcade::start(ArcadeGame game,uint32_t seed) {
     if(game_==ArcadeGame::Hoops)hoops_.player=randomPlayer();
     bird_={};
     if(game_==ArcadeGame::Flappy)prepareFlight();
+    if(game_==ArcadeGame::GrandPrix)grandPrix_.start(seed);
 }
 
 uint16_t Arcade::takeSound() {
@@ -544,6 +545,7 @@ uint16_t Arcade::musicClip() const {
             ? echoMusicClip : NoClip;
     case ArcadeGame::Hoops: return hoopsMusicClip;
     case ArcadeGame::Flappy: return bird_.phase==Flight::Flying ? flappyMusicClip : NoClip;
+    case ArcadeGame::GrandPrix: return grandPrix_.moving() ? raceMusicClip : NoClip;
     case ArcadeGame::Maze: return mazeMusicClip;
     }
     return NoClip;
@@ -559,6 +561,7 @@ bool Arcade::roundInProgress() const {
     case ArcadeGame::Flappy:
         return bird_.phase==Flight::Flying ||
             (bird_.phase==Flight::Crashed && bird_.time<CrashTime);
+    case ArcadeGame::GrandPrix: return grandPrix_.roundInProgress();
     case ArcadeGame::Maze: return false; // The marble board is managed by Maze.
     }
     return false;
@@ -736,11 +739,16 @@ void Arcade::fly(float dt) {
     }
 }
 
-void Arcade::step(float dt) {
+void Arcade::step(float dt,float xTilt,float yTilt) {
     dt=std::clamp(dt,0.0f,0.05f);
     if(game_==ArcadeGame::Echo)echoStep(dt);
     else if(game_==ArcadeGame::Hoops)hoopsStep(dt);
     else if(game_==ArcadeGame::Flappy)fly(dt);
+    else if(game_==ArcadeGame::GrandPrix && grandPrix_.moving()) {
+        const auto clip=grandPrix_.step(dt,xTilt,yTilt);
+        if(clip!=NoClip)sound_=clip;
+        dirty_=true;
+    }
 }
 
 void Arcade::tap(int x,int y) {
@@ -754,6 +762,10 @@ void Arcade::tap(int x,int y) {
             firstFrame_=true; // Replace the crash treatment below the sky clip as well.
         } else return;
         sound_=birdFlapClip;
+        dirty_=true;
+    } else if(game_==ArcadeGame::GrandPrix) {
+        const auto clip=grandPrix_.tap();
+        if(clip!=NoClip)sound_=clip;
         dirty_=true;
     }
 }
@@ -911,6 +923,10 @@ void Arcade::drawFlight(Gfx &g) const {
 }
 
 void Arcade::draw(Gfx &g,int64_t nowMs) const {
+    if(game_==ArcadeGame::GrandPrix) {
+        grandPrix_.draw(g);
+        return;
+    }
     if(game_==ArcadeGame::Flappy) {
         drawFlight(g);
         return;
@@ -942,6 +958,13 @@ void Arcade::drawPicker(Gfx &g) {
             for(int j=0;j<4;++j)g.fillCircle(x+(j%2?7:-7),cy+(j/2?7:-7),5,EchoPads[j][1].face);
         } else if(row.game==ArcadeGame::Hoops) hoopsBall(g,x,cy);
         else if(row.game==ArcadeGame::Flappy) bird(g,x,cy,2);
+        else {
+            g.fillRect(x-13,cy-12,26,24,Ink);
+            for(int j=0;j<4;++j) {
+                g.fillRect(x-12+6*j,cy-9+j%2*6,6,6,Cream);
+                g.fillRect(x-12+6*j,cy+3+j%2*6,6,6,Cream);
+            }
+        }
         y+=PickerStride;
     }
 }

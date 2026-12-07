@@ -262,6 +262,7 @@ void appTask(void *) {
                         if(event.type==EventType::Press)arcade.press(event.beganAt);
                         else if(event.type==EventType::Release)arcade.release(event.endedAt);
                     } else if(event.type==(flappy?EventType::Press:EventType::Tap) ||
+                        (event.type==EventType::Menu&&game==ArcadeGame::GrandPrix&&arcade.keepAwake()))
                         arcade.tap(event.x,event.y);
                 }
                 uint16_t clip=NoClip;
@@ -270,7 +271,7 @@ void appTask(void *) {
                 if(frameDue) {
                     const float dt=float(now-lastGameFrame)/1000;
                     imu_sample_t sample{};
-                    if(tilting) {
+                    if(tilting&&(game==ArcadeGame::Maze||arcade.keepAwake())) {
                         const bool read=imu_read(&sample)==ESP_OK;
                         tiltReadErrors=read?0:tiltReadErrors+1;
                         // A watch left tilted on a table shouldn't stay on all night.
@@ -280,7 +281,7 @@ void appTask(void *) {
                     if(game==ArcadeGame::Maze) {
                         clip=maze.step(sample.ay,sample.ax,dt);
                     } else if(!tilting||tiltReadErrors==0) {
-                        arcade.step(dt);
+                        arcade.step(dt,sample.ay,sample.ax);
                     }
                     lastGameFrame=now;
                 }
@@ -306,6 +307,7 @@ void appTask(void *) {
                         if(display.present(gfx))arcade.presented();
                     }
                 }
+                if(game!=ArcadeGame::Maze&&arcade.keepAwake())activity=now;
                 const bool canIdle=!timed||expired;
                 const bool shouldDim=canIdle&&now-activity>DimAfterMs;
                 if(shouldDim!=dimmed){display_dim(shouldDim);dimmed=shouldDim;}

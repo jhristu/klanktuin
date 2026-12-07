@@ -251,12 +251,13 @@ int main(int argc,char **argv) {
     assert(Arcade::pick(233,177,picked)&&picked==ArcadeGame::Echo);
     assert(Arcade::pick(233,237,picked)&&picked==ArcadeGame::Hoops);
     assert(Arcade::pick(233,297,picked)&&picked==ArcadeGame::Flappy);
+    assert(Arcade::pick(233,357,picked)&&picked==ArcadeGame::GrandPrix&&usesTilt(picked));
     assert(!Arcade::pick(233,325,picked)); // gap between rows
     assert(!Arcade::pick(233,390,picked));
     assert(!Arcade::pick(90,417,picked));
-    for (uint32_t i=0;i<4;++i) {
+    for (uint32_t i=0;i<5;++i) {
         assert(Arcade::pick(233,117+60*i,picked));
-        assert(Arcade::randomGame(i)==picked&&Arcade::randomGame(i+4)==picked);
+        assert(Arcade::randomGame(i)==picked&&Arcade::randomGame(i+5)==picked);
     }
     nav.enterArcade();
     nav.tick(3000+Model::BreakMs,false);
@@ -474,10 +475,90 @@ int main(int argc,char **argv) {
     arcade.draw(gfx);
     assert(gfx.pixels()[formerReturn]==wc::rgb(28,42,50)); // Retrying paints the new scene.
 
+    arcade.start(ArcadeGame::GrandPrix,42);
+    arcade.draw(gfx);
+    save(gfx,std::string(argv[2])+"/grand-prix.ppm");
+    arcade.presented();
+    stepArcade(50);
+    assert(!arcade.dirty()&&!arcade.keepAwake()&&!arcade.roundInProgress());
+    arcade.tap(233,233);
+    assert(arcade.keepAwake()&&arcade.musicClip()==raceMusicClip&&arcade.takeSound()==beepClip);
+    stepArcade(41);
+    assert(arcade.takeSound()==beepClip);
+    stepArcade(40);
+    assert(arcade.takeSound()==beepClip);
+    stepArcade(40);
+    assert(arcade.takeSound()==raceGoClip);
+    Arcade bump=arcade;
+    stepArcade(160);
+    arcade.draw(gfx);
+    save(gfx,std::string(argv[2])+"/grand-prix-racing.ppm");
+    const auto speedReadout=[&] {
+        std::vector<wc::Color> pixels;
+        for (int y=65;y<90;++y) {
+            const auto *center=gfx.pixels()+y*wc::Gfx::W+wc::Gfx::CX;
+            pixels.insert(pixels.end(),center-52,center+52);
+        }
+        return pixels;
+    };
+    const auto fullSpeed=speedReadout();
+    // Steer into the first rival's lane through the opening bends.
+    bool bumped=false;
+    for (int frame=0;frame<160&&!bumped;++frame) {
+        bump.step(0.025f,frame>=105&&frame<130?-0.6f:0.0f,1.0f);
+        bumped=bump.takeSound()==beepClip;
+    }
+    assert(bumped);
+    bump.draw(gfx);
+    assert(speedReadout()!=fullSpeed);
+    for (int frame=0;frame<36;++frame) {
+        bump.step(0.025f,0.0f,1.0f);
+        assert(bump.takeSound()==NoClip);
+    }
+    bump.draw(gfx);
+    assert(speedReadout()==fullSpeed);
+    Arcade straight=arcade;
+    for (int frame=0;frame<24;++frame) {
+        arcade.step(0.025f,0.34f,1.0f);
+        straight.step(0.025f,0.0f,1.0f);
+    }
+    straight.draw(gfx);
+    const auto indicator=gfx.pixels()[440*wc::Gfx::W+wc::Gfx::CX];
+    arcade.draw(gfx);
+    assert(gfx.pixels()[440*wc::Gfx::W+wc::Gfx::CX]!=indicator);
+    arcade.tap(233,233);
+    arcade.draw(gfx);
+    arcade.presented();
+    stepArcade(120);
+    assert(!arcade.dirty()&&!arcade.keepAwake()&&arcade.musicClip()==NoClip&&arcade.takeSound()==NoClip);
+    assert(arcade.roundInProgress()); // Pausing doesn't end the current race.
+    arcade.tap(233,233);
+    assert(arcade.keepAwake());
+    const uint16_t expectedLapCues[]={raceLapClip,raceFinalLapClip,raceFinishClip};
+    size_t completedLaps=0;
+    for (int frame=0;frame<55*40&&arcade.keepAwake();++frame) {
+        arcade.step(0.025f,frame<80?0.34f:0.0f,1.0f);
+        const auto cue=arcade.takeSound();
+        if (cue!=NoClip&&cue!=beepClip) {
+            assert(completedLaps<std::size(expectedLapCues));
+            assert(cue==expectedLapCues[completedLaps++]);
+            assert(arcade.keepAwake()==(cue!=raceFinishClip));
+        }
+        if (frame%40==0) arcade.draw(gfx);
+    }
+    assert(completedLaps==3&&!arcade.keepAwake()&&!arcade.roundInProgress());
+    assert(arcade.musicClip()==NoClip);
+    arcade.draw(gfx);
+    save(gfx,std::string(argv[2])+"/grand-prix-finish.ppm");
+    arcade.tap(233,233);
+    assert(!arcade.keepAwake());
+    arcade.tap(233,233);
+    assert(arcade.keepAwake()&&arcade.takeSound()==beepClip);
+
     // At rest the pixels are stable; tilting down moves the marble on this board.
     arcade.start(ArcadeGame::Maze,42);
     assert(arcade.musicClip()==mazeMusicClip);
-    for (auto id : {mazeMusicClip,echoMusicClip,hoopsMusicClip,flappyMusicClip}) {
+    for (auto id : {mazeMusicClip,echoMusicClip,hoopsMusicClip,flappyMusicClip,raceMusicClip}) {
         assert(id<musicClipCount && musicClips[id].rate==OutputRate/2);
         assert(outputSamples(musicClips[id])>10*OutputRate);
         assert(musicClips[id].offset+musicClips[id].bytes<=musicBlob.size());

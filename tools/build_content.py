@@ -294,9 +294,13 @@ def build(out, review_wavs=False):
         ("birdFlapClip", "flap"),
         ("arcadeScoreClip", "score"),
         ("birdCrashClip", "bird_crash"),
+        ("raceGoClip", "race_go"),
+        ("raceLapClip", "race_lap"),
+        ("raceFinalLapClip", "race_final_lap"),
+        ("raceFinishClip", "race_finish"),
     )
     audio_dir = ROOT / "content/game_audio"
-    effect_limits = {}
+    effect_limits = {"race_lap": 1.5, "race_final_lap": 3, "race_finish": 1.5}
     game_clips = {symbol: clip((audio_dir / f"{name}.pcm").read_bytes(),
                                OUTPUT_RATE, "Pcm16", max_seconds=effect_limits.get(name, 1))
                   for symbol, name in effects}
@@ -305,6 +309,7 @@ def build(out, review_wavs=False):
         ("echoMusicClip", "echo_loop"),
         ("hoopsMusicClip", "hoops_loop"),
         ("flappyMusicClip", "flappy_loop"),
+        ("raceMusicClip", "race_loop"),
     )
     music_seconds = {}
     music_symbols = []
