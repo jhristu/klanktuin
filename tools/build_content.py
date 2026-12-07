@@ -280,9 +280,16 @@ def build(out, review_wavs=False):
     beep_samples = [round(math.sin(2 * math.pi * 880 * i / 22050) * 9000 *
                           min(1, i / 60) * (1 - i / beep_count) ** 2) for i in range(beep_count)]
     beep = clip(struct.pack("<" + "h" * len(beep_samples), *beep_samples), 22050, "Pcm16")
+    echo_notes = []
+    for hz in (523.25, 392, 329.63, 261.63):
+        count = round(.16 * 22050)
+        note = [round(math.sin(2 * math.pi * hz * i / 22050) * 9500 *
+                      min(1, i / 110, (count - i) / 550)) for i in range(count)]
+        echo_notes.append(clip(struct.pack("<" + "h" * count, *note), 22050, "Pcm16"))
     effects = (
         ("arcadeSuccessClip", "success"),
         ("marbleDropClip", "marble_drop"),
+        ("arcadeMissClip", "miss"),
     )
     audio_dir = ROOT / "content/game_audio"
     effect_limits = {}
@@ -291,6 +298,7 @@ def build(out, review_wavs=False):
                   for symbol, name in effects}
     music = (
         ("mazeMusicClip", "maze_loop"),
+        ("echoMusicClip", "echo_loop"),
     )
     music_seconds = {}
     music_symbols = []
@@ -326,6 +334,7 @@ def build(out, review_wavs=False):
         cpp += f"const size_t {name} = {value};\n"
     cpp += f"const uint16_t chimeClip = {chime};\n"
     cpp += f"const uint16_t beepClip = {beep};\n"
+    cpp += "const uint16_t echoClips[4] = {" + ", ".join(map(str, echo_notes)) + "};\n"
     for symbol, index in game_clips.items():
         cpp += f"const uint16_t {symbol} = {index};\n"
     cpp += "}\n"

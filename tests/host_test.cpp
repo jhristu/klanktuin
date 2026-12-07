@@ -248,12 +248,13 @@ int main(int argc,char **argv) {
     save(gfx,std::string(argv[2])+"/arcade-picker.ppm");
     ArcadeGame picked=ArcadeGame::Maze;
     assert(Arcade::pick(233,117,picked)&&picked==ArcadeGame::Maze);
+    assert(Arcade::pick(233,177,picked)&&picked==ArcadeGame::Echo);
     assert(!Arcade::pick(233,325,picked)); // gap between rows
     assert(!Arcade::pick(233,390,picked));
     assert(!Arcade::pick(90,417,picked));
-    for (uint32_t i=0;i<1;++i) {
+    for (uint32_t i=0;i<2;++i) {
         assert(Arcade::pick(233,117+60*i,picked));
-        assert(Arcade::randomGame(i)==picked&&Arcade::randomGame(i+1)==picked);
+        assert(Arcade::randomGame(i)==picked&&Arcade::randomGame(i+2)==picked);
     }
     nav.enterArcade();
     nav.tick(3000+Model::BreakMs,false);
@@ -265,8 +266,72 @@ int main(int argc,char **argv) {
     ui.tap(nav,settings,233,329,64000);
     assert(nav.screen==Screen::Play&&nav.word==trommel&&nav.filled==1&&nav.used[0]);
 
+    Arcade arcade;
+    auto stepArcade=[&arcade](int frames) {
+        for(int i=0;i<frames;++i)arcade.step(0.025f);
+    };
+    arcade.start(ArcadeGame::Echo,1);
+    assert(!arcade.roundInProgress());
+    assert(arcade.musicClip()==echoMusicClip);
+    arcade.draw(gfx);
+    save(gfx,std::string(argv[2])+"/echo-ready.ppm");
+    const auto rightUnlit=gfx.pixels()[233*wc::Gfx::W+390];
+    arcade.tap(233,233);
+    assert(arcade.roundInProgress());
+    assert(arcade.musicClip()==NoClip);
+    stepArcade(20);
+    arcade.draw(gfx);
+    const auto *pixels=gfx.pixels();
+    constexpr int HubRows=84;
+    const auto *hubRows=pixels+192*wc::Gfx::W;
+    const std::vector<wc::Color> hubBeforeNote(hubRows,hubRows+HubRows*wc::Gfx::W);
+    stepArcade(4);
+    assert(arcade.takeSound()==echoClips[1]);
+    arcade.draw(gfx);
+    assert(rightUnlit!=gfx.pixels()[233*wc::Gfx::W+390]);
+    // Lighting a pad must leave the hub ring and round number unchanged.
+    for(int row=0;row<HubRows;++row) {
+        const auto offset=row*wc::Gfx::W+156;
+        assert(std::equal(hubBeforeNote.data()+offset,hubBeforeNote.data()+offset+154,hubRows+offset));
+    }
+    save(gfx,std::string(argv[2])+"/echo.ppm");
+    stepArcade(36);
+    assert(arcade.musicClip()==NoClip);
+    arcade.tap(340,126); // diagonal divider does not play a note
+    assert(arcade.takeSound()==NoClip);
+    arcade.draw(gfx);
+    const auto leftUnlit=pixels[233*wc::Gfx::W+73];
+    arcade.tap(390,233);
+    assert(arcade.takeSound()==echoClips[1]); // correct answer, next round starts
+    arcade.draw(gfx);
+    assert(pixels[233*wc::Gfx::W+73]==leftUnlit); // no all-pad flash on success
+    assert(arcade.roundInProgress());
+    stepArcade(33);
+    assert(!arcade.roundInProgress()); // overtime ends before the next sequence
+    stepArcade(27);
+    assert(arcade.roundInProgress());
+    assert(arcade.takeSound()==echoClips[1]); // the first note repeats
+    stepArcade(70);
+    const auto secondNote=arcade.takeSound();
+    assert(secondNote==echoClips[1]);
+    arcade.tap(233,73); // wrong pad, then retry
+    assert(arcade.musicClip()==echoMusicClip&&arcade.takeSound()==arcadeMissClip);
+    arcade.tap(233,233);
+    stepArcade(24);
+    assert(arcade.takeSound()!=NoClip);
+
+    arcade.start(ArcadeGame::Echo,2);
+    arcade.tap(233,233);
+    stepArcade(24);
+    assert(arcade.takeSound()==echoClips[2]);
+    stepArcade(36);
+    arcade.tap(233,420); // tap near the bottom of the lower wedge
+    assert(arcade.takeSound()==echoClips[2]);
+
     // At rest the pixels are stable; tilting down moves the marble on this board.
-    for (auto id : {mazeMusicClip}) {
+    arcade.start(ArcadeGame::Maze,42);
+    assert(arcade.musicClip()==mazeMusicClip);
+    for (auto id : {mazeMusicClip,echoMusicClip}) {
         assert(id<musicClipCount && musicClips[id].rate==OutputRate/2);
         assert(outputSamples(musicClips[id])>10*OutputRate);
         assert(musicClips[id].offset+musicClips[id].bytes<=musicBlob.size());

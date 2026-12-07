@@ -214,6 +214,7 @@ void appTask(void *) {
     Ui ui(gfx);
     // Keep the maze's small framebuffer patch off the UI task's stack.
     static Maze maze(loadMazeBest());
+    Arcade arcade;
     ArcadeGame game=ArcadeGame::Maze;
     events=xQueueCreate(12,sizeof(Event));
     if(!events||xTaskCreatePinnedToCore(inputTask,"touch",4096,nullptr,8,nullptr,0)!=pdPASS) {
@@ -246,8 +247,13 @@ void appTask(void *) {
             const bool leave=received&&(event.type==EventType::Back||event.type==EventType::Cycle);
             const bool expired=timed&&remaining==0;
             // Check before input so an expired break can't start another attempt.
-            const bool breakDone=expired&&!maze.roundInProgress();
+            const bool breakDone=expired&&!(game==ArcadeGame::Maze?
+                maze.roundInProgress():arcade.roundInProgress());
             if(!breakDone&&!sleep&&!leave&&tiltReadErrors<8) {
+                if(received&&game!=ArcadeGame::Maze) {
+                    if(event.type==EventType::Tap)
+                        arcade.tap(event.x,event.y);
+                }
                 uint16_t clip=NoClip;
                 const bool frameDue=now-lastGameFrame>=33;
                 const auto previousBest=maze.best();
@@ -261,10 +267,15 @@ void appTask(void *) {
                         if(read&&std::max({std::abs(sample.gx),std::abs(sample.gy),std::abs(sample.gz)})>6)
                             activity=now;
                     }
-                    clip=maze.step(sample.ay,sample.ax,dt);
+                    if(game==ArcadeGame::Maze) {
+                        clip=maze.step(sample.ay,sample.ax,dt);
+                    } else if(!tilting||tiltReadErrors==0) {
+                        arcade.step(dt);
+                    }
                     lastGameFrame=now;
                 }
-                const uint16_t music=model.muted?NoClip:mazeMusicClip;
+                if(game!=ArcadeGame::Maze)clip=arcade.takeSound();
+                const uint16_t music=model.muted?NoClip:arcade.musicClip();
                 if(music!=arcadeMusic||(clip!=NoClip&&!model.muted)) {
                     Plan effect;
                     if(!model.muted)effect.clip(clip);
@@ -273,11 +284,16 @@ void appTask(void *) {
                 }
                 if(frameDue) {
                     if(maze.best()!=previousBest)saveMazeBest(maze.best());
-                    // The maze advances automatically. Don't show a fresh board in overtime.
-                    if(!expired||maze.roundInProgress()) {
-                        const auto seconds=timed?std::optional{int((remaining+999)/1000)}:std::nullopt;
-                        maze.draw(gfx,seconds);
-                        display.present(gfx);
+                    if(game==ArcadeGame::Maze) {
+                        // The maze advances automatically. Don't show a fresh board in overtime.
+                        if(!expired||maze.roundInProgress()) {
+                            const auto seconds=timed?std::optional{int((remaining+999)/1000)}:std::nullopt;
+                            maze.draw(gfx,seconds);
+                            display.present(gfx);
+                        }
+                    } else if(arcade.dirty()&&(!expired||game!=ArcadeGame::Echo||arcade.roundInProgress())) {
+                        arcade.draw(gfx);
+                        if(display.present(gfx))arcade.presented();
                     }
                 }
                 const bool canIdle=!timed||expired;
@@ -344,7 +360,8 @@ void appTask(void *) {
             if(model.screen==Screen::Break)game=Arcade::randomGame(esp_random());
             if(!usesTilt(game)||imu_sleep(false)==ESP_OK) {
                 const auto seed=esp_random();
-                maze.start(seed);
+                if(game==ArcadeGame::Maze)maze.start(seed);
+                arcade.start(game,seed);
                 tiltReadErrors=0;
                 screenChangedAt=activity=now;
                 lastGameFrame=now-33;

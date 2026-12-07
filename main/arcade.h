@@ -2,7 +2,7 @@
 #include "engine/gfx.h"
 
 namespace kt {
-enum class ArcadeGame { Maze };
+enum class ArcadeGame { Maze, Echo };
 
 constexpr bool usesTilt(ArcadeGame game) {
     return game==ArcadeGame::Maze;
@@ -10,10 +10,38 @@ constexpr bool usesTilt(ArcadeGame game) {
 
 class Arcade {
 public:
+    void start(ArcadeGame game, uint32_t seed);
+    void step(float dt);
+    void tap(int x, int y);
+    void draw(wc::Gfx &gfx) const;
+    uint16_t takeSound();
+    uint16_t musicClip() const;
+    bool roundInProgress() const;
+    bool dirty() const { return dirty_; }
+    void presented() { dirty_ = false; firstFrame_ = false; }
 
     static void drawPicker(wc::Gfx &gfx);
     static bool pick(int x, int y, ArcadeGame &game);
     static ArcadeGame randomGame(uint32_t random);
+
+private:
+    ArcadeGame game_ = ArcadeGame::Maze;
+    uint32_t rng_ = 1;
+    uint16_t sound_;
+    bool dirty_ = true, firstFrame_ = true;
+    unsigned random(unsigned limit);
+    uint32_t randomValue();
+    enum class EchoPhase { Ready, Show, Input, Good, Lost };
+    struct {
+        EchoPhase phase;
+        uint8_t pattern[128];
+        int length, index, lit, score;
+        float time, lightTime;
+    } echo_{};
+    void echoRound();
+    void echoStep(float dt);
+    void echoTap(int x, int y);
+    void drawEcho(wc::Gfx &gfx) const;
 
 };
 }
