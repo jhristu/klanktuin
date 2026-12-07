@@ -1,0 +1,1502 @@
+{
+  "vis": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈvɪs/",
+    "seed": 0
+  },
+  "sok": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈsɔk/",
+    "seed": 0
+  },
+  "pen": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈpɛn/",
+    "seed": 0
+  },
+  "kat": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈkɑt/",
+    "seed": 0
+  },
+  "zon": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈzɔn/",
+    "seed": 0
+  },
+  "maan": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈmaːn/",
+    "seed": 1
+  },
+  "boom": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈboːm/",
+    "seed": 0
+  },
+  "mus": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈmɵs/",
+    "seed": 0
+  },
+  "aap": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈaːp/",
+    "seed": 0
+  },
+  "fiets": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈfits/",
+    "seed": 0
+  },
+  "hond": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈhɔnt/",
+    "seed": 0
+  },
+  "koe": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈku/",
+    "seed": 0
+  },
+  "beer": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈbeːr/",
+    "seed": 1
+  },
+  "muis": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈmœys/",
+    "seed": 0
+  },
+  "kip": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈkɪp/",
+    "seed": 0
+  },
+  "eend": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈeːnt/",
+    "seed": 0
+  },
+  "bij": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈbɛɪ/",
+    "seed": 0
+  },
+  "schaap": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈsxaːp/",
+    "seed": 0
+  },
+  "kaas": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈkaːs/",
+    "seed": 0
+  },
+  "peer": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈpɪːr/",
+    "seed": 0
+  },
+  "brood": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈbroːt/",
+    "seed": 0
+  },
+  "melk": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈmɛlk/",
+    "seed": 0
+  },
+  "huis": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈhœys/",
+    "seed": 0
+  },
+  "trein": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈtrɛɪn/",
+    "seed": 0
+  },
+  "boot": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈboːt/",
+    "seed": 0
+  },
+  "boek": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈbuk/",
+    "seed": 0
+  },
+  "doos": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈdoːs/",
+    "seed": 0
+  },
+  "kroon": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈkroːn/",
+    "seed": 0
+  },
+  "ster": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈstɛr/",
+    "seed": 0
+  },
+  "hart": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈhɑrt/",
+    "seed": 0
+  },
+  "bloem": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈblum/",
+    "seed": 0
+  },
+  "blad": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈblɑt/",
+    "seed": 0
+  },
+  "ijs": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈɛɪs/",
+    "seed": 0
+  },
+  "taart": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈtaːrt/",
+    "seed": 0
+  },
+  "oor": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈoːr/",
+    "seed": 0
+  },
+  "neus": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈnøːs/",
+    "seed": 0
+  },
+  "mond": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈmɔnt/",
+    "seed": 0
+  },
+  "hand": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈhɑnt/",
+    "seed": 0
+  },
+  "voet": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈvut/",
+    "seed": 0
+  },
+  "bal": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈbɑl/",
+    "seed": 0
+  },
+  "bus": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈbɵs/",
+    "seed": 0
+  },
+  "jas": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈjɑs/",
+    "seed": 0
+  },
+  "mes": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈmɛs/",
+    "seed": 0
+  },
+  "pet": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈpɛt/",
+    "seed": 0
+  },
+  "ring": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈrɪŋ/",
+    "seed": 0
+  },
+  "bed": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈbɛt/",
+    "seed": 0
+  },
+  "duif": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈdœyf/",
+    "seed": 0
+  },
+  "geit": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "geit",
+    "seed": 0
+  },
+  "haan": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈhaːn/",
+    "seed": 0
+  },
+  "mug": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈmɵx/",
+    "seed": 0
+  },
+  "pan": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈpan/",
+    "seed": 0
+  },
+  "raam": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈraːm/",
+    "seed": 0
+  },
+  "tulp": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈtɵlp/",
+    "seed": 2
+  },
+  "vlag": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈvlɑx/",
+    "seed": 0
+  },
+  "wiel": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈʋil/",
+    "seed": 0
+  },
+  "koek": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈkuk/",
+    "seed": 0
+  },
+  "deur": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈdøːr/",
+    "seed": 0
+  },
+  "stoel": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈstul/",
+    "seed": 0
+  },
+  "vos": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈvɔs/",
+    "seed": 0
+  },
+  "uil": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈœyl/",
+    "seed": 0
+  },
+  "druif": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈdrœyf/",
+    "seed": 0
+  },
+  "kers": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈkɛrs/",
+    "seed": 0
+  },
+  "bes": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈbɛs/",
+    "seed": 0
+  },
+  "noot": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈnoːt/",
+    "seed": 0
+  },
+  "ei": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "ei",
+    "seed": 0
+  },
+  "soep": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈsup/",
+    "seed": 0
+  },
+  "rijst": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈrɛɪst/",
+    "seed": 0
+  },
+  "friet": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈfrit/",
+    "seed": 0
+  },
+  "snoep": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈsnup/",
+    "seed": 0
+  },
+  "sap": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈsɑp/",
+    "seed": 0
+  },
+  "thee": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈteː/",
+    "seed": 0
+  },
+  "roos": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈroːs/",
+    "seed": 0
+  },
+  "gras": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈɣrɑs/",
+    "seed": 0
+  },
+  "wolk": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈʋɔlk/",
+    "seed": 0
+  },
+  "sneeuw": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈsneːu/",
+    "seed": 0
+  },
+  "vuur": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈvyr/",
+    "seed": 0
+  },
+  "zee": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈzeː/",
+    "seed": 0
+  },
+  "berg": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈbɛrx/",
+    "seed": 0
+  },
+  "paard": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈpaːrt/",
+    "seed": 0
+  },
+  "varken": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈvɑrkən/",
+    "seed": 0
+  },
+  "haas": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈhaːs/",
+    "seed": 0
+  },
+  "slang": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈslɑŋ/",
+    "seed": 0
+  },
+  "spin": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈspɪn/",
+    "seed": 0
+  },
+  "mier": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈmir/",
+    "seed": 0
+  },
+  "slak": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈslɑk/",
+    "seed": 4
+  },
+  "worm": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈʋɔrm/",
+    "seed": 0
+  },
+  "krab": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈkrɑp/",
+    "seed": 2
+  },
+  "haai": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈhaːj/",
+    "seed": 0
+  },
+  "wolf": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈʋɔlf/",
+    "seed": 0
+  },
+  "rat": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈrɑt/",
+    "seed": 0
+  },
+  "man": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈmɑn/",
+    "seed": 0
+  },
+  "vrouw": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈvrɑu/",
+    "seed": 0
+  },
+  "klok": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈklɔk/",
+    "seed": 0
+  },
+  "bel": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈbɛl/",
+    "seed": 0
+  },
+  "hoed": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈhut/",
+    "seed": 0
+  },
+  "schoen": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈsxun/",
+    "seed": 0
+  },
+  "broek": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈbruk/",
+    "seed": 0
+  },
+  "jurk": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈjɵrk/",
+    "seed": 0
+  },
+  "bril": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈbrɪl/",
+    "seed": 0
+  },
+  "tas": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈtɑs/",
+    "seed": 0
+  },
+  "egel": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/eːˈɣɛl/",
+    "seed": 0
+  },
+  "tijger": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈtɛɪɣər/",
+    "seed": 0
+  },
+  "zebra": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈzeːbraː/",
+    "seed": 0
+  },
+  "panda": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈpɑndaː/",
+    "seed": 0
+  },
+  "kikker": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈkɪkər/",
+    "seed": 0
+  },
+  "dolfijn": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/dɔlˈfɛɪn/",
+    "seed": 0
+  },
+  "walvis": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈʋɑlvɪs/",
+    "seed": 0
+  },
+  "kreeft": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈkreːft/",
+    "seed": 0
+  },
+  "dino": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈdinoː/",
+    "seed": 0
+  },
+  "draak": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈdraːk/",
+    "seed": 0
+  },
+  "eenhoorn": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈeːnhɔːrn/",
+    "seed": 0
+  },
+  "fee": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈfeː/",
+    "seed": 0
+  },
+  "engel": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈɛŋəl/",
+    "seed": 0
+  },
+  "robot": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈroːbɔt/",
+    "seed": 0
+  },
+  "spook": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈspoːk/",
+    "seed": 0
+  },
+  "pompoen": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/pɔmˈpun/",
+    "seed": 0
+  },
+  "kasteel": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/kɑˈsteːl/",
+    "seed": 0
+  },
+  "sleutel": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈsløːtəl/",
+    "seed": 0
+  },
+  "geld": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈɣɛlt/",
+    "seed": 0
+  },
+  "puzzel": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈpɵzəl/",
+    "seed": 0
+  },
+  "auto": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈɑutoː/",
+    "seed": 0
+  },
+  "motor": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈmoːtɔr/",
+    "seed": 0
+  },
+  "step": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈstɛp/",
+    "seed": 0
+  },
+  "slee": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈsleː/",
+    "seed": 0
+  },
+  "raket": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/raːˈkɛt/",
+    "seed": 0
+  },
+  "ballon": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/bɑˈlɔn/",
+    "seed": 0
+  },
+  "schip": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈsxɪp/",
+    "seed": 0
+  },
+  "kano": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈkaːnoː/",
+    "seed": 0
+  },
+  "tram": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈtrɑm/",
+    "seed": 0
+  },
+  "konijn": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/koːˈnɛɪn/",
+    "seed": 0
+  },
+  "appel": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈɑpəl/",
+    "seed": 0
+  },
+  "banaan": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/baːˈnaːn/",
+    "seed": 6
+  },
+  "aardbei": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈaːrdbɛɪ/",
+    "seed": 0
+  },
+  "perzik": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈpɛrzɪk/",
+    "seed": 0
+  },
+  "kiwi": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈkiʋi/",
+    "seed": 0
+  },
+  "ananas": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈaːnaːˌnɑs/",
+    "seed": 0
+  },
+  "meloen": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/meːˈlun/",
+    "seed": 0
+  },
+  "tomaat": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/toːˈmaːt/",
+    "seed": 0
+  },
+  "wortel": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈʋɔrtəl/",
+    "seed": 0
+  },
+  "boon": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈboːn/",
+    "seed": 8
+  },
+  "sla": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈslaː/",
+    "seed": 0
+  },
+  "pizza": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈpɪzaː/",
+    "seed": 0
+  },
+  "wafel": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈʋaːfəl/",
+    "seed": 0
+  },
+  "boter": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈboːtər/",
+    "seed": 0
+  },
+  "donut": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈdoːnɵt/",
+    "seed": 0
+  },
+  "honing": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈhoːnɪŋ/",
+    "seed": 0
+  },
+  "kokos": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈkoːkɔs/",
+    "seed": 0
+  },
+  "oog": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈoːx/",
+    "seed": 0
+  },
+  "tong": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈtɔŋ/",
+    "seed": 0
+  },
+  "tand": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈtɑnt/",
+    "seed": 0
+  },
+  "arm": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈɑrm/",
+    "seed": 0
+  },
+  "vinger": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈvɪŋər/",
+    "seed": 0
+  },
+  "duim": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈdœym/",
+    "seed": 0
+  },
+  "haar": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈhaːr/",
+    "seed": 0
+  },
+  "bot": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈbɔt/",
+    "seed": 0
+  },
+  "lamp": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "lamp",
+    "seed": 0
+  },
+  "spiegel": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈspiɣəl/",
+    "seed": 0
+  },
+  "schaar": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈsxaːr/",
+    "seed": 0
+  },
+  "potlood": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈpɔtloːt/",
+    "seed": 0
+  },
+  "rugzak": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈrɵɣzɑk/",
+    "seed": 0
+  },
+  "koffer": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈkɔfər/",
+    "seed": 0
+  },
+  "want": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈʋɑnt/",
+    "seed": 0
+  },
+  "hemd": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈhɛmt/",
+    "seed": 0
+  },
+  "schrift": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈsxrɪft/",
+    "seed": 0
+  },
+  "liniaal": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˌliniˈaːl/",
+    "seed": 0
+  },
+  "wekker": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈʋɛkər/",
+    "seed": 0
+  },
+  "foto": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈfoːtoː/",
+    "seed": 0
+  },
+  "muziek": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/myˈzik/",
+    "seed": 0
+  },
+  "gitaar": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈɣɪtaːr/",
+    "seed": 0
+  },
+  "drum": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈdrɵm/",
+    "seed": 0
+  },
+  "piano": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/piˈaːnoː/",
+    "seed": 0
+  },
+  "bezem": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈbeːzəm/",
+    "seed": 0
+  },
+  "hamer": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈhaːmər/",
+    "seed": 0
+  },
+  "toilet": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/tʋɑˈlɛt/",
+    "seed": 0
+  },
+  "zeep": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈzeːp/",
+    "seed": 0
+  },
+  "bad": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈbɑt/",
+    "seed": 0
+  },
+  "emmer": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈɛmər/",
+    "seed": 0
+  },
+  "vulkaan": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/vɵlˈkaːn/",
+    "seed": 0
+  },
+  "eiland": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈɛɪlɑnt/",
+    "seed": 0
+  },
+  "strand": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈstrɑnt/",
+    "seed": 0
+  },
+  "regen": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈreːɣən/",
+    "seed": 0
+  },
+  "water": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈʋaːtər/",
+    "seed": 0
+  },
+  "bos": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈbɔs/",
+    "seed": 0
+  },
+  "palm": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈpɑlm/",
+    "seed": 0
+  },
+  "zwam": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/zˈʋɑm/",
+    "seed": 0
+  },
+  "planeet": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/plaːˈneːt/",
+    "seed": 0
+  },
+  "aarde": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈaːrdə/",
+    "seed": 0
+  },
+  "school": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈsxoːl/",
+    "seed": 0
+  },
+  "kerk": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈkɛrk/",
+    "seed": 0
+  },
+  "winkel": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈʋɪŋkəl/",
+    "seed": 0
+  },
+  "brug": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈbrʏx/",
+    "seed": 0
+  },
+  "fontein": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈfɔntɛɪn/",
+    "seed": 0
+  },
+  "toren": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈtoːrən/",
+    "seed": 0
+  },
+  "tent": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈtɛnt/",
+    "seed": 0
+  },
+  "wind": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈʋɪnt/",
+    "seed": 0
+  },
+  "storm": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈstɔrm/",
+    "seed": 0
+  },
+  "mist": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈmɪst/",
+    "seed": 0
+  },
+  "schaats": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈsxaːts/",
+    "seed": 0
+  },
+  "ski": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈski/",
+    "seed": 0
+  },
+  "tennis": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈtɛnɪs/",
+    "seed": 0
+  },
+  "leeuw": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈleːu/",
+    "seed": 0
+  },
+  "zeehond": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈzeːhɔnt/",
+    "seed": 0
+  },
+  "kuiken": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈkœykən/",
+    "seed": 0
+  },
+  "gans": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈɣɑns/",
+    "seed": 0
+  },
+  "pauw": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈpɑu/",
+    "seed": 0
+  },
+  "zwaan": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈzʋaːn/",
+    "seed": 0
+  },
+  "kameel": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/kaːˈmeːl/",
+    "seed": 0
+  },
+  "otter": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈɔtər/",
+    "seed": 0
+  },
+  "bever": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈbeːvər/",
+    "seed": 0
+  },
+  "kwal": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈkʋɑl/",
+    "seed": 0
+  },
+  "garnaal": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ɣɑrˈnaːl/",
+    "seed": 0
+  },
+  "wasbeer": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈʋɑsbeːr/",
+    "seed": 0
+  },
+  "limoen": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/liˈmun/",
+    "seed": 0
+  },
+  "ui": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈœy/",
+    "seed": 0
+  },
+  "pap": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈpɑp/",
+    "seed": 0
+  },
+  "pasta": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈpɑsta/",
+    "seed": 0
+  },
+  "worst": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈʋɔrst/",
+    "seed": 0
+  },
+  "vlees": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈvleːs/",
+    "seed": 0
+  },
+  "zout": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈzɑut/",
+    "seed": 0
+  },
+  "vla": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈvlaː/",
+    "seed": 0
+  },
+  "lepel": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈleːpəl/",
+    "seed": 0
+  },
+  "bord": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈbɔrt/",
+    "seed": 0
+  },
+  "beker": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈbeːkər/",
+    "seed": 0
+  },
+  "blok": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈblɔk/",
+    "seed": 0
+  },
+  "kaars": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈkaːrs/",
+    "seed": 0
+  },
+  "zaag": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈzaːx/",
+    "seed": 0
+  },
+  "naald": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈnaːlt/",
+    "seed": 0
+  },
+  "draad": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈdraːt/",
+    "seed": 0
+  },
+  "bank": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈbɑŋk/",
+    "seed": 0
+  },
+  "strik": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈstrɪk/",
+    "seed": 0
+  },
+  "map": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈmɑp/",
+    "seed": 0
+  },
+  "radio": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈraːdioː/",
+    "seed": 0
+  },
+  "fluit": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈflœyt/",
+    "seed": 0
+  },
+  "ladder": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈlɑdər/",
+    "seed": 0
+  },
+  "verf": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈvɛrf/",
+    "seed": 0
+  },
+  "krijt": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈkrɛɪt/",
+    "seed": 0
+  },
+  "kwast": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈkʋɑst/",
+    "seed": 0
+  },
+  "kind": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈkɪnt/",
+    "seed": 0
+  },
+  "jongen": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈjɔŋən/",
+    "seed": 0
+  },
+  "meisje": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈmɛɪʃə/",
+    "seed": 0
+  },
+  "oma": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈoːmaː/",
+    "seed": 0
+  },
+  "opa": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈoːpaː/",
+    "seed": 0
+  },
+  "prins": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈprɪns/",
+    "seed": 0
+  },
+  "juf": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈjɵf/",
+    "seed": 0
+  },
+  "boer": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈbur/",
+    "seed": 0
+  },
+  "rood": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈroːt/",
+    "seed": 0
+  },
+  "geel": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈɣeːl/",
+    "seed": 0
+  },
+  "groen": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈɣrun/",
+    "seed": 0
+  },
+  "blauw": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/ˈblɑu/",
+    "seed": 0
+  },
+  "oranje": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "/oːˈrɑnjə/",
+    "seed": 0
+  }
+}
