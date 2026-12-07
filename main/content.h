@@ -1,0 +1,40 @@
+#pragma once
+#include <cstddef>
+#include <cstdint>
+
+namespace kt {
+struct Image { uint32_t offset; uint16_t w, h; bool mask; };
+enum class Encoding : uint8_t { Pcm16, Mulaw };
+struct Clip { uint32_t offset, bytes, rate; Encoding encoding; };
+struct Word { uint16_t id, picture, clip; uint8_t length; uint8_t tiles[8]; const char *text; };
+constexpr uint16_t NoClip = 65535;
+extern const uint8_t *assets;
+extern const size_t assetBytes;
+extern const Clip clips[];
+extern const size_t clipCount;
+extern const Word words[];
+extern const size_t wordCount;
+extern const size_t soundCount;
+extern const size_t tileCount;
+extern const uint8_t tileSounds[];
+extern const Image pictures[];
+// Three sizes per tile: 48, 64, 80 physical pixels, antialiased coverage masks.
+extern const Image letters[][3];
+// In-game typography uses a common baseline and x-height (48, 64, 96 px).
+extern const Image gameLetters[][3];
+extern const Image labels[];
+extern const Image icons[];
+extern const uint16_t chimeClip;
+extern const uint16_t beepClip;
+extern const uint16_t arcadeSuccessClip;
+extern const uint16_t marbleDropClip;
+// Music lives in the "music" data partition, above the bootloader's 16 MiB window.
+extern const Clip musicClips[];
+extern const size_t musicClipCount;
+extern const size_t musicBytes;
+extern const uint32_t musicCrc;
+extern const uint16_t mazeMusicClip;
+enum Label { Title, Listen, Read, Build, Sound, Again, Choose, Sleep, Resume,
+             Muted, AudioError, Retry, Brightness, CountLabels };
+enum Icon { Headphones, Book, Blocks, CountIcons };
+}

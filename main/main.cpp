@@ -1,0 +1,393 @@
+#include "arcade.h"
+#include "board/board.h"
+#include "content.h"
+#include "display.h"
+#include "maze.h"
+#include "model.h"
+#include "speech.h"
+#include "ui.h"
+#include "driver/rtc_io.h"
+#include "esp_heap_caps.h"
+#include "esp_log.h"
+#include "esp_random.h"
+#include "esp_sleep.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/queue.h"
+#include "freertos/task.h"
+#include "nvs.h"
+#include "nvs_flash.h"
+#include <algorithm>
+#include <atomic>
+#include <cmath>
+
+extern const uint8_t contentStart[] asm("_binary_content_bin_start");
+extern const uint8_t contentEnd[] asm("_binary_content_bin_end");
+namespace kt { const uint8_t *assets=contentStart; }
+
+namespace {
+using namespace kt;
+constexpr char Tag[]="klanktuin";
+constexpr uint8_t BrightnessLevels[]={10,30,55,85};
+constexpr int64_t PracticeIdleMs=30000;
+constexpr int64_t DimAfterMs=110000,SleepAfterMs=120000;
+constexpr int64_t BatteryRefreshMs=10000;
+enum class EventType { Tap, Back, Menu, Cycle, Sleep };
+struct Event { EventType type; int x=0,y=0; int64_t beganAt=0; };
+QueueHandle_t events;
+std::atomic<bool> inputPaused{false}, inputIdle{false};
+int64_t nowMs(){return esp_timer_get_time()/1000;}
+
+void send(Event e){if(xQueueSend(events,&e,0)!=pdTRUE)ESP_LOGW(Tag,"input queue full");}
+void inputTask(void *) {
+    // Sample the current levels so a key held during startup isn't a new press.
+    uint32_t previousButtons=buttons_read();
+    bool down=false;
+    int x=0,y=0,startX=0,startY=0;
+    int64_t touchAt=0,powerEdge=0,bootEdge=0;
+    for(;;) {
+        if(inputPaused.load()) {
+            down=false;
+            inputIdle=true;vTaskDelay(pdMS_TO_TICKS(20));continue;
+        }
+        if(inputIdle.exchange(false))previousButtons=buttons_read();
+        const int64_t now=nowMs();
+        if(touch_irq_pending()||down) {
+            touch_point_t point{};
+            if(touch_read(&point)==ESP_OK) {
+                if(point.down) {
+                    x=point.x;y=point.y;
+                    if(!down) {
+                        startX=x;startY=y;touchAt=now;
+                    }
+                } else if(down) {
+                    const int dx=x-startX,dy=y-startY;
+                    const bool swipe=std::abs(dx)>75&&std::abs(dx)>std::abs(dy)*2;
+                    if(swipe&&dx>0)send({EventType::Back,x,y,touchAt});
+                    else if(swipe)send({EventType::Menu,x,y,touchAt});
+                    else if(std::abs(dx)<28&&std::abs(dy)<28&&now-touchAt<1500)
+                        send({EventType::Tap,x,y,touchAt});
+                }
+                down=point.down;
+            }
+        }
+        const uint32_t buttons=buttons_read();
+        const uint32_t changed=buttons^previousButtons;
+        if((changed&BTN_PWR)&&now-powerEdge>=60) {
+            powerEdge=now;
+            previousButtons^=BTN_PWR;
+            if(buttons&BTN_PWR)send({EventType::Cycle});
+        }
+        if((changed&BTN_BOOT)&&now-bootEdge>=60) {
+            bootEdge=now;
+            previousButtons^=BTN_BOOT;
+            if(buttons&BTN_BOOT)send({EventType::Sleep});
+        }
+        vTaskDelay(pdMS_TO_TICKS(down?8:12));
+    }
+}
+void loadSettings(Settings &s) {
+    nvs_handle_t h;
+    if(nvs_open("klanktuin",NVS_READONLY,&h)!=ESP_OK)return;
+    uint8_t value;
+    if(nvs_get_u8(h,"volume",&value)==ESP_OK&&value<4)s.volume=value;
+    if(nvs_get_u8(h,"brightness",&value)==ESP_OK&&value<4)s.brightness=value;
+    nvs_close(h);
+}
+void saveSettings(const Settings &s) {
+    nvs_handle_t h;
+    if(nvs_open("klanktuin",NVS_READWRITE,&h)!=ESP_OK)return;
+    nvs_set_u8(h,"version",1);
+    nvs_set_u8(h,"volume",s.volume);
+    nvs_set_u8(h,"brightness",s.brightness);
+    const auto err=nvs_commit(h);
+    if(err!=ESP_OK)ESP_LOGE(Tag,"settings save: %s",esp_err_to_name(err));
+    nvs_close(h);
+}
+uint32_t loadMazeBest() {
+    nvs_handle_t h;
+    uint32_t best=0;
+    if(nvs_open("klanktuin",NVS_READONLY,&h)==ESP_OK) {
+        nvs_get_u32(h,"maze_best",&best);
+        nvs_close(h);
+    }
+    return best;
+}
+void saveMazeBest(uint32_t best) {
+    nvs_handle_t h;
+    auto err=nvs_open("klanktuin",NVS_READWRITE,&h);
+    if(err==ESP_OK) {
+        err=nvs_set_u32(h,"maze_best",best);
+        if(err==ESP_OK)err=nvs_commit(h);
+        nvs_close(h);
+    }
+    if(err!=ESP_OK)ESP_LOGE(Tag,"maze best save: %s",esp_err_to_name(err));
+}
+bool contentValid() {
+    if(size_t(contentEnd-contentStart)!=assetBytes||wordCount<2||soundCount<2)return false;
+    for(size_t i=0;i<clipCount;++i) {
+        const auto &c=clips[i];
+        if(!c.bytes||!c.rate||c.offset>assetBytes||c.bytes>assetBytes-c.offset)return false;
+    }
+    auto validImage=[](const Image &im) {
+        const size_t n=size_t(im.w)*im.h*(im.mask?1:3);
+        return im.w&&im.h&&im.offset<=assetBytes&&n<=assetBytes-im.offset;
+    };
+    for(size_t i=0;i<wordCount;++i) {
+        const auto &w=words[i];
+        if(w.length<1||w.length>8||w.picture>=wordCount||(w.clip!=NoClip&&w.clip>=clipCount))return false;
+        if(!validImage(pictures[i]))return false;
+        for(int j=0;j<w.length;++j)if(w.tiles[j]>=tileCount)return false;
+    }
+    for(size_t i=0;i<tileCount;++i) {
+        if(tileSounds[i]>=soundCount)return false;
+        for(const auto &im:letters[i])if(!validImage(im))return false;
+        for(const auto &im:gameLetters[i])if(!validImage(im))return false;
+    }
+    for(int i=0;i<CountLabels;++i)if(!validImage(labels[i]))return false;
+    for(int i=0;i<CountIcons;++i)if(!validImage(icons[i]))return false;
+    return true;
+}
+void waitForButtonRelease(uint32_t mask) {
+    int64_t releasedAt=nowMs();
+    for(;;) {
+        const int64_t now=nowMs();
+        if(buttons_read()&mask)releasedAt=now;
+        else if(now-releasedAt>=40)return;
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+}
+void sleepDevice(Model &m,Display &display) {
+    const Screen beforeSleep=m.screen;
+    if(!m.inArcade()&&beforeSleep!=Screen::ArcadePicker)m.menu();
+    speech::submit(Plan{});
+    const int64_t deadline=nowMs()+1000;
+    while(speech::busy()&&nowMs()<deadline)vTaskDelay(pdMS_TO_TICKS(10));
+    speech::amplifier(false);
+    inputPaused=true;
+    while(!inputIdle.load())vTaskDelay(pdMS_TO_TICKS(5));
+    display_sleep(true);
+    waitForButtonRelease(BTN_BOOT);
+    // Keep the USB serial connection alive while charging, with the AMOLED off.
+    while(!buttons_read()&&pmu_usb_power())vTaskDelay(pdMS_TO_TICKS(20));
+    if(!buttons_read()) {
+        ESP_ERROR_CHECK(gpio_wakeup_enable(PIN_KEY_BOOT,GPIO_INTR_LOW_LEVEL));
+        ESP_ERROR_CHECK(gpio_wakeup_enable(PIN_KEY_PWR,
+            PWR_ACTIVE_LEVEL?GPIO_INTR_HIGH_LEVEL:GPIO_INTR_LOW_LEVEL));
+        ESP_ERROR_CHECK(esp_sleep_enable_gpio_wakeup());
+        ESP_ERROR_CHECK(esp_sleep_enable_timer_wakeup(300ULL*1000000));
+        const esp_err_t result=esp_light_sleep_start();
+        const auto cause=esp_sleep_get_wakeup_cause();
+        gpio_wakeup_disable(PIN_KEY_BOOT);
+        gpio_wakeup_disable(PIN_KEY_PWR);
+        esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
+        ESP_LOGI(Tag,"sleep: %s; wake %d",esp_err_to_name(result),int(cause));
+        if(result==ESP_OK&&cause==ESP_SLEEP_WAKEUP_TIMER&&!buttons_read()) {
+            rtc_gpio_pullup_en(PIN_KEY_BOOT);rtc_gpio_pulldown_dis(PIN_KEY_BOOT);
+            // On ESP32-S3, EXT1 uses one trigger level for all pins. PWR uses EXT0.
+            ESP_ERROR_CHECK(esp_sleep_enable_ext0_wakeup(PIN_KEY_PWR,PWR_ACTIVE_LEVEL));
+            ESP_ERROR_CHECK(esp_sleep_enable_ext1_wakeup_io(1ULL<<PIN_KEY_BOOT,ESP_EXT1_WAKEUP_ANY_LOW));
+            esp_deep_sleep_start();
+        }
+    }
+    display_sleep(false);speech::amplifier(true);
+    waitForButtonRelease(BTN_BOOT|BTN_PWR);
+    if(m.inArcade())m.leaveArcade(nowMs());
+    else if(beforeSleep==Screen::Choose)m.choose();
+    else if(beforeSleep!=Screen::Menu&&beforeSleep!=Screen::ArcadePicker)m.resume(nowMs());
+    xQueueReset(events);inputPaused=false;
+    display.invalidate();m.dirty=true;
+}
+void appTask(void *) {
+    Settings settings;loadSettings(settings);
+    wc::Gfx gfx;
+    Display display;
+    if(!gfx.init()||!display.init()) {ESP_LOGE(Tag,"display allocation failed");vTaskDelete(nullptr);return;}
+    gfx.clear(wc::colors::black);display.present(gfx);
+    display_set_brightness(BrightnessLevels[settings.brightness]);
+    if(!contentValid()) {
+        gfx.textCentered(233,233,"CONTENT ERROR",wc::colors::white,3,false);
+        display.present(gfx);ESP_LOGE(Tag,"content validation failed");vTaskDelete(nullptr);return;
+    }
+    settings.audioOk=speech::init();speech::volume(settings.volume);
+    Model model(esp_random());model.setMuted(settings.volume==0,nowMs());
+    Ui ui(gfx);
+    // Keep the maze's small framebuffer patch off the UI task's stack.
+    static Maze maze(loadMazeBest());
+    ArcadeGame game=ArcadeGame::Maze;
+    events=xQueueCreate(12,sizeof(Event));
+    if(!events||xTaskCreatePinnedToCore(inputTask,"touch",4096,nullptr,8,nullptr,0)!=pdPASS) {
+        ESP_LOGE(Tag,"input task failed");vTaskDelete(nullptr);return;
+    }
+    int64_t activity=nowMs(),lastFrame=0,saveAt=0;
+    int64_t lastLoop=activity,screenChangedAt=0,lastGameFrame=0;
+    int64_t nextBatteryRead=0;
+    int batteryPercent=-1;
+    int tiltReadErrors=0;
+    uint16_t arcadeMusic=NoClip;
+    bool dimmed=false;
+    ESP_LOGI(Tag,"ready: %u words, %u bytes flash content; free internal %u, PSRAM %u",
+             unsigned(wordCount),unsigned(assetBytes),unsigned(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
+             unsigned(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)));
+    for(;;) {
+        Event event{};
+        bool received=xQueueReceive(events,&event,pdMS_TO_TICKS(10))==pdTRUE;
+        const int64_t now=nowMs();
+        if(model.screen!=Screen::Menu)nextBatteryRead=0;
+        if(received&&event.beganAt&&event.beganAt<screenChangedAt)received=false;
+        if(saveAt&&now>=saveAt&&!speech::busy()){saveSettings(settings);saveAt=0;}
+
+        if(model.inArcade()) {
+            const bool timed=model.screen==Screen::Break;
+            const bool tilting=usesTilt(game);
+            const auto remaining=model.breakRemaining(now);
+            if(received)activity=now;
+            bool sleep=received&&event.type==EventType::Sleep;
+            const bool leave=received&&(event.type==EventType::Back||event.type==EventType::Cycle);
+            const bool expired=timed&&remaining==0;
+            // Check before input so an expired break can't start another attempt.
+            const bool breakDone=expired&&!maze.roundInProgress();
+            if(!breakDone&&!sleep&&!leave&&tiltReadErrors<8) {
+                uint16_t clip=NoClip;
+                const bool frameDue=now-lastGameFrame>=33;
+                const auto previousBest=maze.best();
+                if(frameDue) {
+                    const float dt=float(now-lastGameFrame)/1000;
+                    imu_sample_t sample{};
+                    if(tilting) {
+                        const bool read=imu_read(&sample)==ESP_OK;
+                        tiltReadErrors=read?0:tiltReadErrors+1;
+                        // A watch left tilted on a table shouldn't stay on all night.
+                        if(read&&std::max({std::abs(sample.gx),std::abs(sample.gy),std::abs(sample.gz)})>6)
+                            activity=now;
+                    }
+                    clip=maze.step(sample.ay,sample.ax,dt);
+                    lastGameFrame=now;
+                }
+                const uint16_t music=model.muted?NoClip:mazeMusicClip;
+                if(music!=arcadeMusic||(clip!=NoClip&&!model.muted)) {
+                    Plan effect;
+                    if(!model.muted)effect.clip(clip);
+                    speech::submit(effect,music);
+                    arcadeMusic=music;
+                }
+                if(frameDue) {
+                    if(maze.best()!=previousBest)saveMazeBest(maze.best());
+                    // The maze advances automatically. Don't show a fresh board in overtime.
+                    if(!expired||maze.roundInProgress()) {
+                        const auto seconds=timed?std::optional{int((remaining+999)/1000)}:std::nullopt;
+                        maze.draw(gfx,seconds);
+                        display.present(gfx);
+                    }
+                }
+                const bool canIdle=!timed||expired;
+                const bool shouldDim=canIdle&&now-activity>DimAfterMs;
+                if(shouldDim!=dimmed){display_dim(shouldDim);dimmed=shouldDim;}
+                sleep=canIdle&&now-activity>SleepAfterMs;
+            }
+            if(breakDone||sleep||leave||tiltReadErrors>=8) {
+                if(tiltReadErrors>=8)ESP_LOGW(Tag,"game ended: tilt sensor stopped responding");
+                if(tilting&&imu_sleep(true)!=ESP_OK)ESP_LOGW(Tag,"could not put tilt sensor to sleep");
+                speech::submit(Plan{});
+                arcadeMusic=NoClip;
+                if(sleep) {
+                    if(saveAt){saveSettings(settings);saveAt=0;}
+                    sleepDevice(model,display);
+                } else {
+                    model.leaveArcade(now);
+                }
+                if(dimmed){display_dim(false);dimmed=false;}
+                activity=lastLoop=screenChangedAt=nowMs();
+            }
+            continue;
+        }
+
+        // Credit only awake practice time within 30 seconds of the most recent input.
+        if(settings.audioOk)model.addPracticeTime(std::min(now,activity+PracticeIdleMs)-lastLoop);
+        lastLoop=now;
+        bool sleep=false;
+        if(received) {
+            activity=now;
+            if(model.screen==Screen::ArcadePicker) {
+                if(event.type==EventType::Sleep)sleep=true;
+                else if(event.type==EventType::Back||event.type==EventType::Cycle)
+                    model.leaveArcade(now);
+                else if(event.type==EventType::Tap&&Arcade::pick(event.x,event.y,game))
+                    model.enterArcade();
+            }
+            else if(event.type==EventType::Back)model.choose();
+            else if(event.type==EventType::Cycle)model.cycleScreen(now);
+            else if(event.type==EventType::Menu) {
+                if(model.screen==Screen::Menu)model.resume(now);else model.menu();
+            } else if(event.type==EventType::Sleep)sleep=true;
+            else if(event.type==EventType::Tap) {
+                const auto beforeTap=model.screen;
+                const auto action=ui.tap(model,settings,event.x,event.y,now);
+                if(beforeTap==Screen::Menu&&model.screen==Screen::ArcadePicker)screenChangedAt=now;
+                if(action==UiAction::Volume) {
+                    settings.volume=(settings.volume+1)%4;speech::volume(settings.volume);
+                    model.setMuted(settings.volume==0,now);saveAt=now+1000;
+                    model.previewSound(beepClip);
+                } else if(action==UiAction::Brightness) {
+                    settings.brightness=(settings.brightness+1)%4;
+                    display_set_brightness(BrightnessLevels[settings.brightness]);
+                    model.dirty=true;saveAt=now+1000;
+                } else if(action==UiAction::Sleep)sleep=true;
+            }
+        }
+        const bool healthy=speech::healthy();
+        if(healthy!=settings.audioOk){settings.audioOk=healthy;model.dirty=true;}
+        if(healthy&&!sleep)model.tick(now,speech::busy());
+        Plan plan;
+        if(model.takePlan(plan))speech::submit(plan);
+        if(model.inArcade()) {
+            if(model.screen==Screen::Break)game=Arcade::randomGame(esp_random());
+            if(!usesTilt(game)||imu_sleep(false)==ESP_OK) {
+                const auto seed=esp_random();
+                maze.start(seed);
+                tiltReadErrors=0;
+                screenChangedAt=activity=now;
+                lastGameFrame=now-33;
+                if(dimmed){display_dim(false);dimmed=false;}
+                continue;
+            }
+            ESP_LOGW(Tag,"game skipped: could not wake tilt sensor");
+            model.leaveArcade(now);
+            if(model.takePlan(plan))speech::submit(plan);
+        }
+        const bool shouldDim=now-activity>DimAfterMs;
+        if(shouldDim!=dimmed){display_dim(shouldDim);dimmed=shouldDim;}
+        if(sleep||(now-activity>SleepAfterMs&&!speech::busy())) {
+            if(saveAt){saveSettings(settings);saveAt=0;}
+            sleepDevice(model,display);activity=lastLoop=nowMs();dimmed=false;display_dim(false);
+            nextBatteryRead=0;
+        }
+        if(model.screen==Screen::Menu&&now>=nextBatteryRead) {
+            const int percent=pmu_battery_percent();
+            nextBatteryRead=nowMs()+BatteryRefreshMs;
+            if(percent!=batteryPercent) {
+                batteryPercent=percent;
+                model.dirty=true;
+            }
+        }
+        if(model.dirty&&now-lastFrame>=33) {
+            ui.draw(model,settings,now,batteryPercent);
+            model.dirty=!display.present(gfx);
+            lastFrame=now;
+        }
+    }
+}
+}
+extern "C" void app_main(void) {
+    const auto cause=esp_sleep_get_wakeup_cause();
+    if(cause==ESP_SLEEP_WAKEUP_EXT0||cause==ESP_SLEEP_WAKEUP_EXT1) {
+        rtc_gpio_deinit(PIN_KEY_BOOT);
+        rtc_gpio_deinit(PIN_KEY_PWR);
+    }
+    // Do not erase unrelated/older NVS silently during a firmware migration.
+    ESP_ERROR_CHECK(nvs_flash_init());
+    ESP_ERROR_CHECK(board_init());
+    ESP_ERROR_CHECK(display_init(Display::ClockHz));
+    if(xTaskCreatePinnedToCore(appTask,"klanktuin",12288,nullptr,6,nullptr,1)!=pdPASS)
+        ESP_LOGE("klanktuin","cannot start UI task");
+}

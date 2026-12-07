@@ -1,0 +1,303 @@
+#include "arcade.h"
+#include "audio_decode.h"
+#include "maze.h"
+#include "model.h"
+#include "ui.h"
+#include <algorithm>
+#include <cassert>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iterator>
+#include <string>
+#include <vector>
+
+namespace kt { const uint8_t *assets=nullptr; }
+using namespace kt;
+
+void save(wc::Gfx &g,const std::string &path) {
+    std::ofstream out(path,std::ios::binary);
+    out<<"P6\n466 466\n255\n";
+    for(int y=0;y<466;++y)for(int x=0;x<466;++x) {
+        const uint16_t swapped=g.pixels()[y*466+x];
+        const uint16_t p=uint16_t(swapped>>8|swapped<<8);
+        unsigned char rgb[]={uint8_t(((p>>11)&31)*255/31),uint8_t(((p>>5)&63)*255/63),uint8_t((p&31)*255/31)};
+        if((x-232.5)*(x-232.5)+(y-232.5)*(y-232.5)>233*233)rgb[0]=rgb[1]=rgb[2]=0;
+        out.write(reinterpret_cast<char *>(rgb),3);
+    }
+}
+int main(int argc,char **argv) {
+    assert(argc==4);
+    std::ifstream in(argv[1],std::ios::binary);
+    std::vector<uint8_t> blob((std::istreambuf_iterator<char>(in)),{});
+    assert(blob.size()==assetBytes);assets=blob.data();
+    std::ifstream musicIn(argv[3],std::ios::binary);
+    std::vector<uint8_t> musicBlob((std::istreambuf_iterator<char>(musicIn)),{});
+    assert(!musicBlob.empty() && musicBlob.size()==musicBytes);
+    Plan plan;
+    Model m(42);
+    m.start(Mode::Listen,0);assert(m.takePlan(plan)&&plan.count==1);
+    const int wrong=m.choices[0]!=m.target?0:1;
+    m.answer(wrong,100);m.answer(wrong,200);
+    assert(m.hint&&m.mistakes==2&&m.screen==Screen::Play);
+    assert(m.takePlan(plan)&&plan.items[0].clip==m.choices[wrong]&&plan.items[2].clip==m.target);
+    m.answer(1-wrong,300);assert(m.screen==Screen::Win);
+    m.tick(5000,false);assert(m.screen==Screen::Win); // plan not submitted yet
+    assert(m.takePlan(plan));
+    m.tick(10000,true);assert(m.screen==Screen::Win); // long audio cannot be cut off
+    m.tick(10001,false);assert(m.screen==Screen::Play);
+    m.setMuted(true,11000);const int mistakes=m.mistakes;
+    m.answer(wrong,11001);assert(m.mistakes==mistakes);
+    assert(m.takePlan(plan)&&plan.count==0);
+    m.setMuted(false,12000);assert(m.takePlan(plan)&&plan.count==1);
+    m.choose();assert(m.takePlan(plan)&&plan.count==0);
+
+    // Build every word, including repeated tiles and the single-tile ui/ei words.
+    for(size_t w=0;w<wordCount;++w) {
+        m.start(Mode::Build,0);m.word=w;m.filled=0;
+        for(int i=0;i<m.current().length;++i){m.tray[i]=m.current().tiles[i];m.used[i]=false;}
+        m.takePlan(plan);
+        for(int i=0;i<m.current().length;++i) {
+            m.answer(i,100+i*100);
+            assert(m.filled==i+1&&m.used[i]);
+            assert(m.takePlan(plan));
+            assert(plan.items[0].clip==tileSounds[m.tray[i]]);
+        }
+        assert(m.screen==Screen::Win);
+        if(m.current().clip!=NoClip) assert(plan.items[plan.count-1].clip==m.current().clip);
+        else assert(plan.items[plan.count-1].clip==
+                    tileSounds[m.current().tiles[m.current().length-1]]);
+        m.tick(100000,true);assert(m.screen==Screen::Win);
+        m.tick(100001,false);assert(m.screen==Screen::Play);
+    }
+    m.start(Mode::Build,0);m.takePlan(plan);
+    m.tick(5000,true);assert(!m.takePlan(plan));
+    m.tick(9499,false);assert(!m.takePlan(plan));
+    m.tick(9501,false);assert(m.takePlan(plan));
+    assert(plan.items[0].clip==tileSounds[m.current().tiles[0]]);
+    m.menu();assert(m.takePlan(plan)&&plan.count==0);
+    m.tick(100000,false);assert(!m.takePlan(plan));
+    m.resume(100001);assert(m.screen==Screen::Play);
+
+    // Every word now has a regenerated Dutch whole-word clip, including trommel.
+    size_t trommel = 0;
+    for (size_t i = 0; i < wordCount; ++i) {
+        assert(words[i].clip != NoClip);
+        if (std::string(words[i].text) == "trommel") trommel = i;
+    }
+    // Success ends with the whole-word recording, not a phoneme sequence.
+    m.start(Mode::Read, 0); m.word = uint16_t(trommel); m.takePlan(plan);
+    m.pictures[0] = m.current().picture;
+    m.pictures[1] = m.current().picture == 0 ? 1 : 0;
+    m.answer(0, 300);
+    assert(m.screen == Screen::Win && m.takePlan(plan));
+    assert(plan.items[plan.count - 1].clip == m.current().clip);
+
+    // The upper button skips the game on startup and preserves a round once started.
+    Model nav(42);
+    nav.cycleScreen(0);assert(nav.screen==Screen::Menu);
+    nav.cycleScreen(100);assert(nav.screen==Screen::Choose);
+    nav.cycleScreen(200);assert(nav.screen==Screen::Menu);
+    nav.cycleScreen(300);assert(nav.screen==Screen::Choose);
+    nav.start(Mode::Build,400);
+    nav.word=uint16_t(trommel);
+    std::copy_n(nav.current().tiles,nav.current().length,nav.tray);
+    nav.answer(0,500);assert(nav.filled==1&&nav.used[0]);
+    nav.cycleScreen(600);assert(nav.screen==Screen::Menu);
+    nav.cycleScreen(700);assert(nav.screen==Screen::Choose);
+    nav.cycleScreen(800);assert(nav.screen==Screen::Play&&nav.mode==Mode::Build);
+    assert(nav.word==trommel&&nav.filled==1&&nav.used[0]);
+
+    // Breaks are earned across rounds and start only after success audio drains.
+    Model practice(42);
+    practice.addPracticeTime(Model::PracticeMs); // chooser time does not count
+    practice.start(Mode::Listen,0);
+    auto winListen = [&practice](int64_t now) {
+        practice.answer(practice.choices[0]==practice.target?0:1,now);
+        assert(practice.screen==Screen::Win);
+    };
+    winListen(100);
+    assert(practice.takePlan(plan));
+    practice.tick(2000,false);
+    assert(practice.screen==Screen::Play);
+    practice.addPracticeTime(Model::PracticeMs-1);
+    practice.menu();
+    practice.addPracticeTime(Model::PracticeMs); // menu time does not count
+    practice.resume(2100);
+    winListen(2200);
+    assert(practice.takePlan(plan));
+    practice.tick(4000,false);
+    assert(practice.screen==Screen::Play);
+    practice.addPracticeTime(1);
+    practice.tick(4100,false);
+    assert(practice.screen==Screen::Play); // don't interrupt the current round
+    winListen(4200);
+    practice.tick(6000,false);
+    assert(practice.screen==Screen::Win&&practice.takePlan(plan));
+    practice.tick(6100,true);
+    assert(practice.screen==Screen::Win);
+    practice.tick(6200,false);
+    assert(practice.screen==Screen::Break);
+    assert(practice.breakRemaining(6200)==Model::BreakMs);
+    assert(practice.breakRemaining(6200+Model::BreakMs-1)==1);
+    assert(practice.breakRemaining(6200+Model::BreakMs)==0);
+    practice.addPracticeTime(Model::PracticeMs);
+    practice.leaveArcade(6200+Model::BreakMs);
+    assert(practice.screen==Screen::Play&&practice.mode==Mode::Listen);
+    assert(practice.takePlan(plan)&&plan.items[0].clip==practice.target);
+    winListen(67000);
+    assert(practice.takePlan(plan));
+    practice.tick(69000,false);
+    assert(practice.screen==Screen::Play); // a new five-minute interval
+
+    // Known G.711 values and resampling continuity/edges for every real clip.
+    assert(mulaw(0xff)==0&&mulaw(0x7f)==0&&mulaw(0x80)==32124&&mulaw(0)==-32124);
+    for(size_t c=0;c<clipCount;++c) {
+        const auto &clip=clips[c];
+        assert(clip.offset+clip.bytes<=blob.size());
+        const size_t count=outputSamples(clip);
+        assert(count>0);
+        // Compare against independently calculated linear interpolation across blocks.
+        for(size_t j=0;j<count;j+=219) {
+            const double position=double(j)*clip.rate/OutputRate;
+            const size_t n=clip.bytes/(clip.encoding==Encoding::Pcm16?2:1);
+            const size_t at=std::min<size_t>(size_t(position),n-1);
+            const double frac=position-std::floor(position);
+            const double expected=sourceSample(clip,assets,at)*(1-frac)+sourceSample(clip,assets,std::min(at+1,n-1))*frac;
+            assert(std::abs(decodeSample(clip,assets,j)-expected)<1.01);
+        }
+        (void)decodeSample(clip,assets,count-1);
+    }
+    wc::Gfx gfx;assert(gfx.init());Ui ui(gfx);Settings settings;
+    m.choose();ui.draw(m,settings,0);save(gfx,std::string(argv[2])+"/choose.ppm");
+    for(const auto mode:{Mode::Listen,Mode::Read,Mode::Build}) {
+        m.start(mode,0);ui.draw(m,settings,0);
+        save(gfx,std::string(argv[2])+"/"+(mode==Mode::Listen?"listen":mode==Mode::Read?"read":"build")+".ppm");
+    }
+    // Exercise the layouts through the same hit testing used on the watch.
+    m.start(Mode::Listen,0);m.takePlan(plan);
+    const int listenWrong=m.choices[0]==m.target?1:0;
+    ui.tap(m,settings,143+listenWrong*180,306,100);
+    ui.tap(m,settings,143+listenWrong*180,306,200);
+    assert(m.hint&&m.mistakes==2);
+    ui.draw(m,settings,225);save(gfx,std::string(argv[2])+"/listen-hint.ppm");
+    ui.tap(m,settings,143+(1-listenWrong)*180,306,500);
+    assert(m.screen==Screen::Win);
+    ui.draw(m,settings,1000);save(gfx,std::string(argv[2])+"/listen-win.ppm");
+    // The exact target native UI is exercised for every word, including six tiles.
+    for(size_t w=0;w<wordCount;++w) {
+        m.start(Mode::Read,0);m.word=w;ui.draw(m,settings,0);
+        for(int i=0;i<m.current().length;++i) {
+            ui.tap(m,settings,tileX(i,m.current().length),177,1);
+            assert(m.takePlan(plan)&&plan.items[0].clip==tileSounds[m.current().tiles[i]]);
+        }
+        m.start(Mode::Build,0);m.word=w;
+        for(int i=0;i<m.current().length;++i){m.tray[i]=m.current().tiles[i];m.used[i]=false;}
+        ui.draw(m,settings,0);
+        if(m.current().length==6)save(gfx,std::string(argv[2])+"/build-six.ppm");
+        if(m.current().length==7)save(gfx,std::string(argv[2])+"/build-seven.ppm");
+        for(int i=0;i<m.current().length;++i) {
+            ui.tap(m,settings,tileX(i,m.current().length),trayY(m.current().length),100+i*100);
+            assert(m.filled==i+1);
+            if(m.current().length==6&&i==1) {
+                ui.draw(m,settings,220);save(gfx,std::string(argv[2])+"/build-progress.ppm");
+                // A placed tile is still replayable at its new position.
+                ui.tap(m,settings,tileX(0,m.current().length),244,225);
+                assert(m.takePlan(plan)&&plan.items[0].clip==tileSounds[m.current().tiles[0]]);
+            }
+        }
+        assert(m.screen==Screen::Win);
+        if(m.current().length==6) {
+            ui.draw(m,settings,1100);save(gfx,std::string(argv[2])+"/build-win.ppm");
+        }
+    }
+    assert(beepClip<clipCount);
+    m.menu();ui.draw(m,settings,0,72);save(gfx,std::string(argv[2])+"/menu.ppm");
+    assert(ui.tap(m,settings,233,137,0)==UiAction::Volume);
+    assert(ui.tap(m,settings,233,185,0)==UiAction::Brightness);
+    assert(ui.tap(m,settings,233,281,0)==UiAction::Sleep);
+    assert(ui.tap(m,settings,233,233,0)==UiAction::None&&m.screen==Screen::Play);
+    m.menu();assert(ui.tap(m,settings,233,329,0)==UiAction::None&&m.screen==Screen::Play);
+    // The last row stays tappable through the gap and the area above the footer.
+    m.menu();assert(ui.tap(m,settings,233,305,0)==UiAction::None&&m.screen==Screen::Play);
+    m.menu();assert(ui.tap(m,settings,233,360,0)==UiAction::None&&m.screen==Screen::Play);
+    // From the chooser there is no paused round, so VERDER starts the last mode.
+    m.choose();m.menu();assert(ui.tap(m,settings,233,329,0)==UiAction::None);
+    assert(m.screen==Screen::Play&&m.takePlan(plan));
+    m.previewSound(beepClip);
+    assert(m.takePlan(plan)&&plan.count==1&&plan.items[0].clip==beepClip);
+    m.setMuted(true,0);m.previewSound(beepClip);
+    assert(m.takePlan(plan)&&plan.count==0);
+    m.setMuted(false,0);
+
+    // Three quick taps open the picker; leaving a game preserves the paused word.
+    nav.menu();
+    ui.tap(nav,settings,233,400,1000);
+    ui.tap(nav,settings,233,400,1200);
+    assert(nav.screen==Screen::Menu);
+    ui.tap(nav,settings,233,400,2200); // too late, starts a new sequence
+    ui.tap(nav,settings,233,400,2400);
+    assert(ui.tap(nav,settings,233,185,2500)==UiAction::Brightness); // resets sequence
+    ui.tap(nav,settings,233,400,2600);
+    assert(nav.screen==Screen::Menu);
+    ui.tap(nav,settings,233,400,2800);
+    ui.tap(nav,settings,233,400,3000);
+    assert(nav.screen==Screen::ArcadePicker&&!nav.inArcade());
+    ui.draw(nav,settings,3000);
+    save(gfx,std::string(argv[2])+"/arcade-picker.ppm");
+    ArcadeGame picked=ArcadeGame::Maze;
+    assert(Arcade::pick(233,117,picked)&&picked==ArcadeGame::Maze);
+    assert(!Arcade::pick(233,325,picked)); // gap between rows
+    assert(!Arcade::pick(233,390,picked));
+    assert(!Arcade::pick(90,417,picked));
+    for (uint32_t i=0;i<1;++i) {
+        assert(Arcade::pick(233,117+60*i,picked));
+        assert(Arcade::randomGame(i)==picked&&Arcade::randomGame(i+1)==picked);
+    }
+    nav.enterArcade();
+    nav.tick(3000+Model::BreakMs,false);
+    assert(nav.screen==Screen::Arcade&&nav.inArcade());
+    nav.leaveArcade(3000+Model::BreakMs);
+    assert(nav.screen==Screen::ArcadePicker);
+    nav.leaveArcade(3000+Model::BreakMs);
+    assert(nav.screen==Screen::Menu);
+    ui.tap(nav,settings,233,329,64000);
+    assert(nav.screen==Screen::Play&&nav.word==trommel&&nav.filled==1&&nav.used[0]);
+
+    // At rest the pixels are stable; tilting down moves the marble on this board.
+    for (auto id : {mazeMusicClip}) {
+        assert(id<musicClipCount && musicClips[id].rate==OutputRate/2);
+        assert(outputSamples(musicClips[id])>10*OutputRate);
+        assert(musicClips[id].offset+musicClips[id].bytes<=musicBlob.size());
+        (void)decodeSample(musicClips[id],musicBlob.data(),outputSamples(musicClips[id])-1);
+    }
+    Maze maze;
+    maze.start(42);
+    maze.draw(gfx,60);
+    const std::vector<wc::Color> firstMaze(gfx.pixels(),gfx.pixels()+wc::Gfx::W*wc::Gfx::H);
+    maze.step(0,0,0.033f);
+    assert(!maze.roundInProgress());
+    maze.draw(gfx,60);
+    assert(std::equal(firstMaze.begin(),firstMaze.end(),gfx.pixels()));
+    save(gfx,std::string(argv[2])+"/maze.ppm");
+    for (int frame=0;frame<12;++frame) maze.step(0,0.5f,0.033f);
+    assert(maze.roundInProgress());
+    maze.draw(gfx,60);
+    assert(!std::equal(firstMaze.begin(),firstMaze.end(),gfx.pixels()));
+    assert(std::equal(firstMaze.begin(),firstMaze.begin()+60*wc::Gfx::W,gfx.pixels()));
+    maze.start(42);
+    assert(!maze.roundInProgress());
+    maze.draw(gfx);
+    save(gfx,std::string(argv[2])+"/maze-arcade.ppm");
+    for (uint32_t seed=1;seed<=64;++seed) {
+        maze.start(seed);
+        for (int frame=0;frame<180;++frame) {
+            const float direction = frame * 0.06f;
+            maze.step(std::cos(direction),std::sin(direction),0.033f);
+            maze.draw(gfx,60-frame/30);
+        }
+    }
+    std::free(gfx.pixels());
+    std::puts("PASS: all 250 words, audio decoding, native UI, break timing and arcade games.");
+}
