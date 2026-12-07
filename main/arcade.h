@@ -1,18 +1,19 @@
 #pragma once
 #include "grand_prix.h"
+#include "penalty.h"
 
 namespace kt {
-enum class ArcadeGame { Maze, Echo, Hoops, Flappy, GrandPrix };
+enum class ArcadeGame { Maze, Echo, Hoops, Flappy, GrandPrix, Penalty };
 enum class FlightTheme { Day, Sunset, Night };
 
 constexpr bool usesTilt(ArcadeGame game) {
-    return game==ArcadeGame::Maze || game==ArcadeGame::GrandPrix;
+    return game==ArcadeGame::Maze || game==ArcadeGame::GrandPrix || game==ArcadeGame::Penalty;
 }
 
 class Arcade {
 public:
     void start(ArcadeGame game, uint32_t seed);
-    void step(float dt, float xTilt=0, float yTilt=0);
+    void step(float dt, float xTilt=0, float yTilt=0, float zTilt=0);
     void tap(int x, int y);
     void press(int64_t nowMs);
     void release(int64_t nowMs);
@@ -78,5 +79,6 @@ private:
     void fly(float dt);
     void drawFlight(wc::Gfx &gfx) const;
     GrandPrix grandPrix_;
+    Penalty penalty_;
 };
 }

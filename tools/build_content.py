@@ -286,31 +286,20 @@ def build(out, review_wavs=False):
         note = [round(math.sin(2 * math.pi * hz * i / 22050) * 9500 *
                       min(1, i / 110, (count - i) / 550)) for i in range(count)]
         echo_notes.append(clip(struct.pack("<" + "h" * count, *note), 22050, "Pcm16"))
-    effects = (
-        ("arcadeSuccessClip", "success"),
-        ("marbleDropClip", "marble_drop"),
-        ("arcadeMissClip", "miss"),
-        ("hoopsShotClip", "shot"),
-        ("birdFlapClip", "flap"),
-        ("arcadeScoreClip", "score"),
-        ("birdCrashClip", "bird_crash"),
-        ("raceGoClip", "race_go"),
-        ("raceLapClip", "race_lap"),
-        ("raceFinalLapClip", "race_final_lap"),
-        ("raceFinishClip", "race_finish"),
-    )
+    effects = (("arcadeSuccessClip", "success"), ("arcadeMissClip", "miss"),
+               ("hoopsShotClip", "shot"), ("birdFlapClip", "flap"),
+               ("arcadeScoreClip", "score"), ("birdCrashClip", "bird_crash"),
+               ("marbleDropClip", "marble_drop"), ("raceGoClip", "race_go"),
+               ("raceLapClip", "race_lap"), ("raceFinalLapClip", "race_final_lap"),
+               ("raceFinishClip", "race_finish"), ("penaltyGoalClip", "penalty_goal"))
     audio_dir = ROOT / "content/game_audio"
-    effect_limits = {"race_lap": 1.5, "race_final_lap": 3, "race_finish": 1.5}
+    effect_limits = {"race_lap": 1.5, "race_final_lap": 3, "race_finish": 1.5, "penalty_goal": 1.5}
     game_clips = {symbol: clip((audio_dir / f"{name}.pcm").read_bytes(),
                                OUTPUT_RATE, "Pcm16", max_seconds=effect_limits.get(name, 1))
                   for symbol, name in effects}
-    music = (
-        ("mazeMusicClip", "maze_loop"),
-        ("echoMusicClip", "echo_loop"),
-        ("hoopsMusicClip", "hoops_loop"),
-        ("flappyMusicClip", "flappy_loop"),
-        ("raceMusicClip", "race_loop"),
-    )
+    music = (("mazeMusicClip", "maze_loop"), ("echoMusicClip", "echo_loop"),
+             ("hoopsMusicClip", "hoops_loop"), ("flappyMusicClip", "flappy_loop"),
+             ("raceMusicClip", "race_loop"), ("penaltyMusicClip", "penalty_loop"))
     music_seconds = {}
     music_symbols = []
     music_rate = OUTPUT_RATE // 2

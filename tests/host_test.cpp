@@ -252,12 +252,13 @@ int main(int argc,char **argv) {
     assert(Arcade::pick(233,237,picked)&&picked==ArcadeGame::Hoops);
     assert(Arcade::pick(233,297,picked)&&picked==ArcadeGame::Flappy);
     assert(Arcade::pick(233,357,picked)&&picked==ArcadeGame::GrandPrix&&usesTilt(picked));
+    assert(Arcade::pick(233,417,picked)&&picked==ArcadeGame::Penalty&&usesTilt(picked));
     assert(!Arcade::pick(233,325,picked)); // gap between rows
     assert(!Arcade::pick(233,390,picked));
     assert(!Arcade::pick(90,417,picked));
-    for (uint32_t i=0;i<5;++i) {
+    for (uint32_t i=0;i<6;++i) {
         assert(Arcade::pick(233,117+60*i,picked));
-        assert(Arcade::randomGame(i)==picked&&Arcade::randomGame(i+5)==picked);
+        assert(Arcade::randomGame(i)==picked&&Arcade::randomGame(i+6)==picked);
     }
     nav.enterArcade();
     nav.tick(3000+Model::BreakMs,false);
@@ -404,6 +405,54 @@ int main(int argc,char **argv) {
              ShirtNumbers[arcade.hoopsShooter()]+".ppm");
         arcade.presented();
     }
+
+    arcade.start(ArcadeGame::Penalty,42);
+    assert(!arcade.roundInProgress());
+    assert(arcade.musicClip()==penaltyMusicClip);
+    arcade.step(0.025f,0,1,0);
+    arcade.tap(233,350); // Almost no power: the ball falls short.
+    assert(arcade.takeSound()==hoopsShotClip);
+    arcade.tap(233,350); // A second tap in flight cannot kick again.
+    assert(arcade.takeSound()==NoClip);
+    stepArcade(28);
+    assert(arcade.musicClip()==penaltyMusicClip&&arcade.takeSound()==arcadeMissClip);
+    stepArcade(56); // The next ball is automatically ready.
+    for(int i=0;i<24;++i)arcade.step(0.025f,0.5f,1,0);
+    arcade.tap(233,350); // Right tilt aims into the keeper's reach.
+    assert(arcade.takeSound()==hoopsShotClip);
+    stepArcade(22);
+    assert(arcade.takeSound()==arcadeMissClip);
+
+    arcade.start(ArcadeGame::Penalty,42);
+    arcade.step(0.025f,0,1,0);
+    for(int i=0;i<20;++i)arcade.step(0.025f,0.5f,1,1);
+    arcade.draw(gfx);
+    save(gfx,std::string(argv[2])+"/penalty-save-high.ppm");
+    arcade.tap(233,350); // High shot, but straight at the keeper: he jumps.
+    assert(arcade.takeSound()==hoopsShotClip);
+    stepArcade(22);
+    assert(arcade.takeSound()==arcadeMissClip);
+
+    arcade.start(ArcadeGame::Penalty,42);
+    arcade.step(0.025f,0.6f,0,1); // Don't calibrate while flat.
+    arcade.step(0.025f,0.2f,1,0);
+    for(int i=0;i<34;++i)arcade.step(0.025f,-0.8f,1,0.5f);
+    arcade.draw(gfx);
+    save(gfx,std::string(argv[2])+"/penalty.ppm");
+    arcade.presented();
+    arcade.tap(233,350); // Left and up, with enough power to get past the keeper.
+    assert(arcade.roundInProgress());
+    assert(arcade.takeSound()==hoopsShotClip);
+    stepArcade(16);
+    assert(arcade.takeSound()==penaltyGoalClip);
+    arcade.draw(gfx);
+    save(gfx,std::string(argv[2])+"/penalty-goal.ppm");
+    stepArcade(23);
+    assert(arcade.takeSound()==NoClip);
+    arcade.tap(233,350); // Advance from the result.
+    assert(arcade.takeSound()==NoClip&&!arcade.roundInProgress());
+    arcade.tap(233,350);
+    assert(arcade.takeSound()==hoopsShotClip);
 
     arcade.start(ArcadeGame::Flappy,42);
     assert(arcade.musicClip()==NoClip&&!arcade.roundInProgress());
@@ -558,7 +607,8 @@ int main(int argc,char **argv) {
     // At rest the pixels are stable; tilting down moves the marble on this board.
     arcade.start(ArcadeGame::Maze,42);
     assert(arcade.musicClip()==mazeMusicClip);
-    for (auto id : {mazeMusicClip,echoMusicClip,hoopsMusicClip,flappyMusicClip,raceMusicClip}) {
+    for (auto id : {mazeMusicClip,echoMusicClip,hoopsMusicClip,flappyMusicClip,raceMusicClip,
+                    penaltyMusicClip}) {
         assert(id<musicClipCount && musicClips[id].rate==OutputRate/2);
         assert(outputSamples(musicClips[id])>10*OutputRate);
         assert(musicClips[id].offset+musicClips[id].bytes<=musicBlob.size());
@@ -591,5 +641,5 @@ int main(int argc,char **argv) {
         }
     }
     std::free(gfx.pixels());
-    std::puts("PASS: all 250 words, audio decoding, native UI, break timing and arcade games.");
+    std::puts("PASS: all 250 words, audio decoding, native UI, break timing and six arcade games.");
 }

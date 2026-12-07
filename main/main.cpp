@@ -271,7 +271,7 @@ void appTask(void *) {
                 if(frameDue) {
                     const float dt=float(now-lastGameFrame)/1000;
                     imu_sample_t sample{};
-                    if(tilting&&(game==ArcadeGame::Maze||arcade.keepAwake())) {
+                    if(tilting&&(game==ArcadeGame::Maze||game==ArcadeGame::Penalty||arcade.keepAwake())) {
                         const bool read=imu_read(&sample)==ESP_OK;
                         tiltReadErrors=read?0:tiltReadErrors+1;
                         // A watch left tilted on a table shouldn't stay on all night.
@@ -281,7 +281,7 @@ void appTask(void *) {
                     if(game==ArcadeGame::Maze) {
                         clip=maze.step(sample.ay,sample.ax,dt);
                     } else if(!tilting||tiltReadErrors==0) {
-                        arcade.step(dt,sample.ay,sample.ax);
+                        arcade.step(dt,sample.ay,sample.ax,sample.az);
                     }
                     lastGameFrame=now;
                 }

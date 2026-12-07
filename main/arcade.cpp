@@ -50,11 +50,13 @@ constexpr EchoPadColors EchoPads[4][2]={
 constexpr struct { ArcadeGame game; const char *name; } PickerGames[]={
     {ArcadeGame::Maze,"KNIKKERS"}, {ArcadeGame::Echo,"ECHO"}, {ArcadeGame::Hoops,"HOOPS"},
     {ArcadeGame::Flappy,"FLAPPY BIRD"}, {ArcadeGame::GrandPrix,"GRAND PRIX"},
+    {ArcadeGame::Penalty,"PENALTY"},
 };
 constexpr int PickerTop=92, PickerWidth=294, PickerHeight=50, PickerStride=60;
 
-int pickerWidth(ArcadeGame) {
-    return PickerWidth;
+int pickerWidth(ArcadeGame game) {
+    // The bottom row is closer to the edge of the circular display.
+    return game==ArcadeGame::Penalty?214:PickerWidth;
 }
 
 bool inside(int x,int y,int left,int top,int width,int height) {
@@ -529,6 +531,7 @@ void Arcade::start(ArcadeGame game,uint32_t seed) {
     bird_={};
     if(game_==ArcadeGame::Flappy)prepareFlight();
     if(game_==ArcadeGame::GrandPrix)grandPrix_.start(seed);
+    if(game_==ArcadeGame::Penalty)penalty_.start();
 }
 
 uint16_t Arcade::takeSound() {
@@ -547,6 +550,7 @@ uint16_t Arcade::musicClip() const {
     case ArcadeGame::Flappy: return bird_.phase==Flight::Flying ? flappyMusicClip : NoClip;
     case ArcadeGame::GrandPrix: return grandPrix_.moving() ? raceMusicClip : NoClip;
     case ArcadeGame::Maze: return mazeMusicClip;
+    case ArcadeGame::Penalty: return penaltyMusicClip;
     }
     return NoClip;
 }
@@ -562,6 +566,7 @@ bool Arcade::roundInProgress() const {
         return bird_.phase==Flight::Flying ||
             (bird_.phase==Flight::Crashed && bird_.time<CrashTime);
     case ArcadeGame::GrandPrix: return grandPrix_.roundInProgress();
+    case ArcadeGame::Penalty: return penalty_.roundInProgress();
     case ArcadeGame::Maze: return false; // The marble board is managed by Maze.
     }
     return false;
@@ -739,13 +744,17 @@ void Arcade::fly(float dt) {
     }
 }
 
-void Arcade::step(float dt,float xTilt,float yTilt) {
+void Arcade::step(float dt,float xTilt,float yTilt,float zTilt) {
     dt=std::clamp(dt,0.0f,0.05f);
     if(game_==ArcadeGame::Echo)echoStep(dt);
     else if(game_==ArcadeGame::Hoops)hoopsStep(dt);
     else if(game_==ArcadeGame::Flappy)fly(dt);
     else if(game_==ArcadeGame::GrandPrix && grandPrix_.moving()) {
         const auto clip=grandPrix_.step(dt,xTilt,yTilt);
+        if(clip!=NoClip)sound_=clip;
+        dirty_=true;
+    } else if(game_==ArcadeGame::Penalty) {
+        const auto clip=penalty_.step(dt,xTilt,yTilt,zTilt);
         if(clip!=NoClip)sound_=clip;
         dirty_=true;
     }
@@ -765,6 +774,10 @@ void Arcade::tap(int x,int y) {
         dirty_=true;
     } else if(game_==ArcadeGame::GrandPrix) {
         const auto clip=grandPrix_.tap();
+        if(clip!=NoClip)sound_=clip;
+        dirty_=true;
+    } else if(game_==ArcadeGame::Penalty) {
+        const auto clip=penalty_.tap();
         if(clip!=NoClip)sound_=clip;
         dirty_=true;
     }
@@ -923,6 +936,10 @@ void Arcade::drawFlight(Gfx &g) const {
 }
 
 void Arcade::draw(Gfx &g,int64_t nowMs) const {
+    if(game_==ArcadeGame::Penalty) {
+        penalty_.draw(g,firstFrame_);
+        return;
+    }
     if(game_==ArcadeGame::GrandPrix) {
         grandPrix_.draw(g);
         return;
@@ -958,6 +975,7 @@ void Arcade::drawPicker(Gfx &g) {
             for(int j=0;j<4;++j)g.fillCircle(x+(j%2?7:-7),cy+(j/2?7:-7),5,EchoPads[j][1].face);
         } else if(row.game==ArcadeGame::Hoops) hoopsBall(g,x,cy);
         else if(row.game==ArcadeGame::Flappy) bird(g,x,cy,2);
+        else if(row.game==ArcadeGame::Penalty) Penalty::drawBall(g,x,cy,15);
         else {
             g.fillRect(x-13,cy-12,26,24,Ink);
             for(int j=0;j<4;++j) {
