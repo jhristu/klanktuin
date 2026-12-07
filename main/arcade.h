@@ -2,7 +2,7 @@
 #include "engine/gfx.h"
 
 namespace kt {
-enum class ArcadeGame { Maze, Echo };
+enum class ArcadeGame { Maze, Echo, Hoops };
 
 constexpr bool usesTilt(ArcadeGame game) {
     return game==ArcadeGame::Maze;
@@ -13,10 +13,13 @@ public:
     void start(ArcadeGame game, uint32_t seed);
     void step(float dt);
     void tap(int x, int y);
-    void draw(wc::Gfx &gfx) const;
+    void press(int64_t nowMs);
+    void release(int64_t nowMs);
+    void draw(wc::Gfx &gfx, int64_t nowMs=0) const;
     uint16_t takeSound();
     uint16_t musicClip() const;
     bool roundInProgress() const;
+    uint8_t hoopsShooter() const { return hoops_.player; }
     bool dirty() const { return dirty_; }
     void presented() { dirty_ = false; firstFrame_ = false; }
 
@@ -31,6 +34,9 @@ private:
     bool dirty_ = true, firstFrame_ = true;
     unsigned random(unsigned limit);
     uint32_t randomValue();
+    uint8_t randomPlayer();
+    uint8_t nextPlayer();
+
     enum class EchoPhase { Ready, Show, Input, Good, Lost };
     struct {
         EchoPhase phase;
@@ -42,6 +48,19 @@ private:
     void echoStep(float dt);
     void echoTap(int x, int y);
     void drawEcho(wc::Gfx &gfx) const;
+
+    enum class Shot { Aim, Charge, Air, Result };
+    enum class ShotResult { Made, OffTarget, Short, Long };
+    struct {
+        Shot phase;
+        int score;
+        float x, time, direction;
+        int64_t chargeStartedAt;
+        ShotResult result;
+        uint8_t player;
+    } hoops_{};
+    void hoopsStep(float dt);
+    void drawHoops(wc::Gfx &gfx, int64_t nowMs) const;
 
 };
 }

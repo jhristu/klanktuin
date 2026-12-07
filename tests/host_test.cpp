@@ -249,12 +249,13 @@ int main(int argc,char **argv) {
     ArcadeGame picked=ArcadeGame::Maze;
     assert(Arcade::pick(233,117,picked)&&picked==ArcadeGame::Maze);
     assert(Arcade::pick(233,177,picked)&&picked==ArcadeGame::Echo);
+    assert(Arcade::pick(233,237,picked)&&picked==ArcadeGame::Hoops);
     assert(!Arcade::pick(233,325,picked)); // gap between rows
     assert(!Arcade::pick(233,390,picked));
     assert(!Arcade::pick(90,417,picked));
-    for (uint32_t i=0;i<2;++i) {
+    for (uint32_t i=0;i<3;++i) {
         assert(Arcade::pick(233,117+60*i,picked));
-        assert(Arcade::randomGame(i)==picked&&Arcade::randomGame(i+2)==picked);
+        assert(Arcade::randomGame(i)==picked&&Arcade::randomGame(i+3)==picked);
     }
     nav.enterArcade();
     nav.tick(3000+Model::BreakMs,false);
@@ -328,10 +329,84 @@ int main(int argc,char **argv) {
     arcade.tap(233,420); // tap near the bottom of the lower wedge
     assert(arcade.takeSound()==echoClips[2]);
 
+    arcade.start(ArcadeGame::Hoops,42);
+    assert(arcade.musicClip()==hoopsMusicClip);
+    assert(!arcade.roundInProgress());
+    arcade.press(1000); // Correct power cannot rescue an off-center shot.
+    assert(arcade.roundInProgress());
+    arcade.release(1650);
+    assert(arcade.takeSound()==hoopsShotClip);
+    stepArcade(25);
+    assert(arcade.takeSound()==arcadeMissClip&&arcade.roundInProgress());
+    stepArcade(33);
+    assert(!arcade.roundInProgress());
+    arcade.start(ArcadeGame::Hoops,42);
+    stepArcade(28); // The player has crossed into the center of the timing window.
+    arcade.draw(gfx);
+    save(gfx,std::string(argv[2])+"/hoops.ppm");
+    arcade.presented();
+    auto hoopsFrame=[&](int frames,const char *name) {
+        for(int i=0;i<frames;++i) {
+            stepArcade(1);
+            arcade.draw(gfx);
+            arcade.presented();
+        }
+        save(gfx,std::string(argv[2])+"/"+name+".ppm");
+    };
+    arcade.press(1000);
+    stepArcade(26); // Holding freezes the player and doesn't shoot by itself.
+    assert(arcade.takeSound()==NoClip);
+    arcade.draw(gfx,1650);
+    save(gfx,std::string(argv[2])+"/hoops-charge.ppm");
+    arcade.presented();
+    arcade.release(1650);
+    hoopsFrame(12,"hoops-shot");
+    hoopsFrame(13,"hoops-made");
+    assert(arcade.takeSound()==arcadeSuccessClip);
+    stepArcade(33);
+    arcade.press(3000); // Off-center on the next attempt.
+    arcade.release(3650);
+    hoopsFrame(48,"hoops-missed");
+    assert(arcade.takeSound()==arcadeMissClip);
+    for(int holdMs:{519,520,780,781,2500}) {
+        arcade.start(ArcadeGame::Hoops,42);
+        stepArcade(28);
+        arcade.press(1000);
+        arcade.release(1000+holdMs);
+        stepArcade(25);
+        assert(arcade.takeSound()==((holdMs==520||holdMs==780)?arcadeSuccessClip:arcadeMissClip));
+    }
+    // Each start draws a shooter from the three-man squad.
+    int shooters=0;
+    for(uint32_t seed=1;seed<=12;++seed) {
+        arcade.start(ArcadeGame::Hoops,seed);
+        shooters|=1<<arcade.hoopsShooter();
+    }
+    assert(shooters==7); // All three players are reachable.
+    for(uint32_t seed=1;seed<=6;++seed) {
+        arcade.start(ArcadeGame::Hoops,seed);
+        const auto first=arcade.hoopsShooter();
+        stepArcade(28);
+        arcade.press(1000);
+        arcade.release(1650);
+        stepArcade(58); // Flight and result finish; the next attempt steps up.
+        assert(!arcade.roundInProgress());
+        assert(arcade.hoopsShooter()!=first);
+    }
+    constexpr const char *ShirtNumbers[]={"7","10","23"};
+    for(uint32_t seed:{1u,2u,3u}) {
+        arcade.start(ArcadeGame::Hoops,seed);
+        stepArcade(28);
+        arcade.draw(gfx);
+        save(gfx,std::string(argv[2])+"/hoops-player-"+
+             ShirtNumbers[arcade.hoopsShooter()]+".ppm");
+        arcade.presented();
+    }
+
     // At rest the pixels are stable; tilting down moves the marble on this board.
     arcade.start(ArcadeGame::Maze,42);
     assert(arcade.musicClip()==mazeMusicClip);
-    for (auto id : {mazeMusicClip,echoMusicClip}) {
+    for (auto id : {mazeMusicClip,echoMusicClip,hoopsMusicClip}) {
         assert(id<musicClipCount && musicClips[id].rate==OutputRate/2);
         assert(outputSamples(musicClips[id])>10*OutputRate);
         assert(musicClips[id].offset+musicClips[id].bytes<=musicBlob.size());

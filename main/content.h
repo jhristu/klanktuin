@@ -29,6 +29,7 @@ extern const uint16_t beepClip;
 extern const uint16_t echoClips[4];
 extern const uint16_t arcadeSuccessClip;
 extern const uint16_t arcadeMissClip;
+extern const uint16_t hoopsShotClip;
 extern const uint16_t marbleDropClip;
 // Music lives in the "music" data partition, above the bootloader's 16 MiB window.
 extern const Clip musicClips[];
@@ -37,6 +38,7 @@ extern const size_t musicBytes;
 extern const uint32_t musicCrc;
 extern const uint16_t mazeMusicClip;
 extern const uint16_t echoMusicClip;
+extern const uint16_t hoopsMusicClip;
 enum Label { Title, Listen, Read, Build, Sound, Again, Choose, Sleep, Resume,
              Muted, AudioError, Retry, Brightness, CountLabels };
 enum Icon { Headphones, Book, Blocks, CountIcons };

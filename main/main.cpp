@@ -32,10 +32,12 @@ constexpr uint8_t BrightnessLevels[]={10,30,55,85};
 constexpr int64_t PracticeIdleMs=30000;
 constexpr int64_t DimAfterMs=110000,SleepAfterMs=120000;
 constexpr int64_t BatteryRefreshMs=10000;
-enum class EventType { Tap, Back, Menu, Cycle, Sleep };
-struct Event { EventType type; int x=0,y=0; int64_t beganAt=0; };
+enum class EventType { Tap, Press, Release, Back, Menu, Cycle, Sleep };
+struct Event { EventType type; int x=0,y=0; int64_t beganAt=0,endedAt=0; };
+enum class TouchMode { Tap, Press, Hold };
 QueueHandle_t events;
 std::atomic<bool> inputPaused{false}, inputIdle{false};
+std::atomic<TouchMode> touchMode{TouchMode::Tap};
 int64_t nowMs(){return esp_timer_get_time()/1000;}
 
 void send(Event e){if(xQueueSend(events,&e,0)!=pdTRUE)ESP_LOGW(Tag,"input queue full");}
@@ -43,6 +45,7 @@ void inputTask(void *) {
     // Sample the current levels so a key held during startup isn't a new press.
     uint32_t previousButtons=buttons_read();
     bool down=false;
+    TouchMode contactMode=TouchMode::Tap;
     int x=0,y=0,startX=0,startY=0;
     int64_t touchAt=0,powerEdge=0,bootEdge=0;
     for(;;) {
@@ -59,11 +62,14 @@ void inputTask(void *) {
                     x=point.x;y=point.y;
                     if(!down) {
                         startX=x;startY=y;touchAt=now;
+                        contactMode=touchMode.load();
+                        if(contactMode!=TouchMode::Tap)send({EventType::Press,x,y,touchAt});
                     }
                 } else if(down) {
                     const int dx=x-startX,dy=y-startY;
                     const bool swipe=std::abs(dx)>75&&std::abs(dx)>std::abs(dy)*2;
                     if(swipe&&dx>0)send({EventType::Back,x,y,touchAt});
+                    else if(contactMode==TouchMode::Hold)send({EventType::Release,x,y,touchAt,now});
                     else if(swipe)send({EventType::Menu,x,y,touchAt});
                     else if(std::abs(dx)<28&&std::abs(dy)<28&&now-touchAt<1500)
                         send({EventType::Tap,x,y,touchAt});
@@ -251,7 +257,10 @@ void appTask(void *) {
                 maze.roundInProgress():arcade.roundInProgress());
             if(!breakDone&&!sleep&&!leave&&tiltReadErrors<8) {
                 if(received&&game!=ArcadeGame::Maze) {
-                    if(event.type==EventType::Tap)
+                    if(game==ArcadeGame::Hoops) {
+                        if(event.type==EventType::Press)arcade.press(event.beganAt);
+                        else if(event.type==EventType::Release)arcade.release(event.endedAt);
+                    } else if(event.type==EventType::Tap)
                         arcade.tap(event.x,event.y);
                 }
                 uint16_t clip=NoClip;
@@ -292,7 +301,7 @@ void appTask(void *) {
                             display.present(gfx);
                         }
                     } else if(arcade.dirty()&&(!expired||game!=ArcadeGame::Echo||arcade.roundInProgress())) {
-                        arcade.draw(gfx);
+                        arcade.draw(gfx,now);
                         if(display.present(gfx))arcade.presented();
                     }
                 }
@@ -304,6 +313,7 @@ void appTask(void *) {
             if(breakDone||sleep||leave||tiltReadErrors>=8) {
                 if(tiltReadErrors>=8)ESP_LOGW(Tag,"game ended: tilt sensor stopped responding");
                 if(tilting&&imu_sleep(true)!=ESP_OK)ESP_LOGW(Tag,"could not put tilt sensor to sleep");
+                touchMode=TouchMode::Tap;
                 speech::submit(Plan{});
                 arcadeMusic=NoClip;
                 if(sleep) {
@@ -362,6 +372,7 @@ void appTask(void *) {
                 const auto seed=esp_random();
                 if(game==ArcadeGame::Maze)maze.start(seed);
                 arcade.start(game,seed);
+                touchMode=game==ArcadeGame::Hoops?TouchMode::Hold:TouchMode::Tap;
                 tiltReadErrors=0;
                 screenChangedAt=activity=now;
                 lastGameFrame=now-33;
