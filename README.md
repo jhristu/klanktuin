@@ -148,7 +148,9 @@ BOOT-based USB flashing remains the recovery path even if the app cannot start.
 | Wait quietly in BOUW | Hear the next needed sound after 4.5 seconds |
 | Back arrow or swipe right | Return to chooser |
 | Swipe left | Open settings/pause menu |
-| Upper button (PWR), while awake | Cycle game → settings → main chooser → current game; skip the game if none has started |
+| Short press upper button (PWR), while awake | Cycle game → settings → main chooser → current game; skip the game if none has started |
+| Wi-Fi icon beside the battery | Settings has joined the saved network and obtained an IP address |
+| Hold PWR for half a second in practice, chooser or settings | Talk to the optional Gemini Dutch tutor |
 | GELUID / LICHT | Cycle volume / brightness |
 | Three dots in settings | Set the practice time before Speeltuin and the break length |
 | Lower button (BOOT) or SLAPEN | Screen off / sleep |
@@ -160,6 +162,64 @@ The screen, audio codec, and amplifier turn off during sleep. On USB power the
 serial port remains available. On battery the firmware enters light sleep and
 switches to deep sleep after five minutes, or sooner if light sleep fails.
 Either button wakes the watch on USB or battery.
+
+### Gemini Live voice tutor
+
+The watch connects directly to `gemini-live-1` over a TLS WebSocket. The
+ordinary exercises and arcade work offline. Install the full build once
+before configuring voice: it adds a `voice` NVS partition at `0x1E00000`.
+
+To change the tutor's instructions, edit the text between `R"prompt(` and
+`)prompt"` in [main/system_prompt.h](main/system_prompt.h), then rebuild and
+flash the firmware. The watch appends the current practice word when available.
+
+With the ESP-IDF 5.5 Python environment active, connect USB, close any
+serial monitor, and run:
+
+```sh
+python tools/setup_voice.py --port /dev/cu.usbmodem1101
+```
+
+The tool asks privately for the 2.4 GHz network name, passphrase and a
+[Gemini API key](https://aistudio.google.com/apikey). It also accepts
+`WIFI_SSID`, `WIFI_PASSWORD` and `GEMINI_API_KEY` from a secret manager.
+It verifies the installed partition table before writing just the voice
+partition. Credentials are separate from builds and survive normal updates.
+The default flash configuration stores them **unencrypted** on the watch.
+Use a key restricted to the Gemini API. Run the same command with `--clear`
+to remove them. A full flash erase also removes them.
+
+1. Turn up the volume. Hold the upper button for half a second, then let go
+   when the tutor opens. Ask in Dutch or English at **SPREEK NU**. In LEES
+   and BOUW the tutor also receives the current word.
+2. **IK LUISTER** means the watch has heard you. About 1.6 seconds of
+   quiet sends your question automatically (24 seconds maximum per turn).
+3. After each answer, speak again at **SPREEK NU** without pressing anything.
+   The watch closes after ten seconds without a first question, six seconds
+   without a follow-up, or five answers. Tap the screen or press the lower
+   button to cancel at any time. After
+   a successful chat, Wi-Fi stays connected for **two minutes** so another
+   question can reuse the connection. Outside Settings, cancellation or
+   an error turns it off immediately. Wi-Fi also stays on while Settings
+   is open; leaving Settings or putting the watch to sleep always turns
+   it off, including during the keep-alive window.
+
+The chat screen uses a solid coral indicator while it listens and a
+pulsing sea-glass indicator while the assistant
+speaks. Connection errors still appear as text so they can be corrected.
+
+The microphone is active during listening windows, never during playback.
+The firmware buffers 16 kHz mono PCM in PSRAM, uploads only when it detects
+speech locally, and streams 24 kHz replies
+through the existing 22.05 kHz speaker path. Recordings and conversation
+history are not written to flash by the assistant. **USB SETUP NODIG**
+means credentials are missing. **GEEN WIFI** means the network could not
+be joined. **GEEN TIJDSIGNAAL** means the watch could not set its clock
+for TLS. **LIMIET BEREIKT** means the API quota is exhausted.
+
+Run `bash tools/test_voice.sh` for offline protocol and audio framing tests.
+
+### Practice and arcade
 
 Practice time carries across LUISTER, LEES, and BOUW. Only unmuted rounds
 count, and the clock pauses after 30 seconds without input. **OEFENTIJD TOT PAUZE**

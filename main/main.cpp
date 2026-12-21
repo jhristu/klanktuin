@@ -1,4 +1,5 @@
 #include "arcade.h"
+#include "assistant.h"
 #include "arcade_art.h"
 #include "board/board.h"
 #include "content.h"
@@ -40,7 +41,7 @@ constexpr int64_t PickerPressMs=80;
 constexpr int64_t PickerReleaseMs=90;
 constexpr int64_t BreakIntroMs=3000;
 constexpr int64_t BreakFadeMs=300;
-enum class EventType { Tap, Press, Release, Back, Menu, Cycle, Sleep };
+enum class EventType { Tap, Press, Release, Back, Menu, Cycle, Sleep, Voice };
 struct Event { EventType type; int x=0,y=0; int64_t beganAt=0,endedAt=0; };
 enum class TouchMode { Tap, Press, Hold, EchoPad, Picker };
 struct PickerFeedback {
@@ -60,10 +61,10 @@ void inputTask(void *) {
     bool down=false;
     TouchMode contactMode=TouchMode::Tap;
     int x=0,y=0,startX=0,startY=0;
-    int64_t touchAt=0,powerEdge=0,bootEdge=0;
+    int64_t touchAt=0,powerEdge=0,bootEdge=0,powerDown=0;
     for(;;) {
         if(inputPaused.load()) {
-            down=false;
+            down=false;powerDown=0;
             inputIdle=true;vTaskDelay(pdMS_TO_TICKS(20));continue;
         }
         if(inputIdle.exchange(false))previousButtons=buttons_read();
@@ -106,7 +107,15 @@ void inputTask(void *) {
         if((changed&BTN_PWR)&&now-powerEdge>=60) {
             powerEdge=now;
             previousButtons^=BTN_PWR;
-            if(buttons&BTN_PWR)send({EventType::Cycle});
+            if(buttons&BTN_PWR)powerDown=now;
+            else if(powerDown) {
+                send({EventType::Cycle});
+                powerDown=0;
+            }
+        }
+        if(powerDown&&now-powerDown>=500&&(buttons&BTN_PWR)) {
+            send({EventType::Voice,0,0,powerDown});
+            powerDown=0;
         }
         if((changed&BTN_BOOT)&&now-bootEdge>=60) {
             bootEdge=now;
@@ -255,6 +264,7 @@ void waitForButtonRelease(uint32_t mask) {
     }
 }
 void sleepDevice(Model &m,Display &display) {
+    assistant::powerOffWifi();
     const Screen beforeSleep=m.screen;
     const bool keepScreen=beforeSleep==Screen::Menu||beforeSleep==Screen::Timing||
         beforeSleep==Screen::ArcadePicker;
@@ -324,6 +334,7 @@ void appTask(void *) {
         display.present(gfx);ESP_LOGE(Tag,"content validation failed");vTaskDelete(nullptr);return;
     }
     settings.audioOk=speech::init();speech::volume(settings.volume);
+    assistant::checkSetup();
     model.setMuted(settings.volume==0,nowMs());
     Ui ui(gfx);
     // Keep the maze's small framebuffer patch off the UI task's stack.
@@ -383,7 +394,10 @@ void appTask(void *) {
         Event event{};
         bool received=xQueueReceive(events,&event,pdMS_TO_TICKS(10))==pdTRUE;
         const int64_t now=nowMs();
-        if(model.screen!=Screen::Menu)nextBatteryRead=nextPowerRead=0;
+        if(model.screen!=Screen::Menu) {
+            nextBatteryRead=nextPowerRead=0;
+            assistant::settingsWifi(false);
+        }
         if(received&&event.beganAt&&event.beganAt<screenChangedAt)received=false;
         if(saveAt&&now>=saveAt&&!speech::busy()){saveSettings(settings,model.timing);saveAt=0;}
         if(now>=nextReviewSave&&reviewNeedsSave(model)&&!speech::busy()) {
@@ -391,6 +405,25 @@ void appTask(void *) {
             nextReviewSave=now+5000;
         }
 
+        if(received&&event.type==EventType::Voice) {
+            if(model.inArcade()||model.screen==Screen::ArcadePicker||model.screen==Screen::Win) {
+                event.type=EventType::Cycle;
+            } else {
+                inputPaused=true;
+                while(!inputIdle.load())vTaskDelay(pdMS_TO_TICKS(10));
+                if(dimmed){display_dim(false);dimmed=false;}
+                model.releaseTap(now);
+                assistant::run(gfx,display,model,event.beganAt);
+                waitForButtonRelease(BTN_BOOT|BTN_PWR);
+                xQueueReset(events);
+                inputPaused=false;
+                activity=lastLoop=screenChangedAt=nowMs();
+                // A conversation shouldn't trigger an immediate BOUW hint.
+                model.tick(activity,true);
+                model.dirty=true;
+                continue;
+            }
+        }
         if(model.screen==Screen::BreakIntro) {
             const bool sleep=received&&event.type==EventType::Sleep;
             const bool leave=received&&(event.type==EventType::Back||event.type==EventType::Cycle);
@@ -616,6 +649,11 @@ void appTask(void *) {
             if(saveAt){saveSettings(settings,model.timing);saveAt=0;}
             sleepDevice(model,display);activity=lastLoop=nowMs();dimmed=false;display_dim(false);
             nextBatteryRead=nextPowerRead=0;
+        }
+        const bool wifiConnected=assistant::settingsWifi(model.screen==Screen::Menu);
+        if(settings.wifiConnected!=wifiConnected) {
+            settings.wifiConnected=wifiConnected;
+            model.dirty=true;
         }
         if(model.screen==Screen::Menu&&now>=nextPowerRead) {
             nextPowerRead=now+PowerRefreshMs;

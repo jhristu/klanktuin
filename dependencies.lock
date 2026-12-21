@@ -43,6 +43,16 @@ dependencies:
       registry_url: https://components.espressif.com
       type: service
     version: 1.2.1
+  espressif/esp_websocket_client:
+    component_hash: 5a1afd42ebf82269a50245fcc163c69e1b71b3c9d920836d8ddcc47cbadac398
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.9.0
   idf:
     source:
       type: idf
@@ -64,8 +74,9 @@ dependencies:
 direct_dependencies:
 - espressif/esp_codec_dev
 - espressif/esp_lcd_co5300
+- espressif/esp_websocket_client
 - idf
 - waveshare/esp_lcd_touch_cst9217
-manifest_hash: fd3df42b258b959e0c362ba719ca8b04ac0007f80d5cfc8504a4bfe50834ee29
+manifest_hash: 3dfcbde134715ae8a5daca0efbb5dc3f0cb80e9c75c93023d37c13a13e065af8
 target: esp32s3
 version: 2.0.0
