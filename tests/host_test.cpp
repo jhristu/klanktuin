@@ -3,6 +3,7 @@
 #include "maze.h"
 #include "model.h"
 #include "ui.h"
+#include "image_cache.h"
 #include <algorithm>
 #include <cassert>
 #include <cmath>
@@ -169,6 +170,14 @@ int main(int argc,char **argv) {
         }
         (void)decodeSample(clip,assets,count-1);
     }
+    assert(initImageCache());
+    for(size_t i=0;i<wordCount;++i)assert(imagePixels(pictures[i]));
+    for(size_t i=0;i<tileCount;++i) {
+        for(const auto &im:letters[i])assert(imagePixels(im));
+        for(const auto &im:gameLetters[i])assert(imagePixels(im));
+    }
+    for(int i=0;i<CountLabels;++i)assert(imagePixels(labels[i]));
+    for(int i=0;i<CountIcons;++i)assert(imagePixels(icons[i]));
     wc::Gfx gfx;assert(gfx.init());Ui ui(gfx);Settings settings;
     m.choose();ui.draw(m,settings,0);save(gfx,std::string(argv[2])+"/choose.ppm");
     for(const auto mode:{Mode::Listen,Mode::Read,Mode::Build}) {

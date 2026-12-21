@@ -1,4 +1,5 @@
 #include "ui.h"
+#include "image_cache.h"
 #include "arcade.h"
 #include <algorithm>
 #include <cmath>
@@ -106,8 +107,10 @@ void Ui::gamePicture(int id,int cx,int cy,int size) {
     // Bilinear, premultiplied-alpha scaling from the original artwork. No
     // larger copies of all 250 images in flash, and no per-frame heap allocation.
     const auto &im=pictures[id];
-    const auto *src=reinterpret_cast<const Color *>(assets+im.offset);
-    const auto *alpha=assets+im.offset+im.w*im.h*2;
+    const auto *source=imagePixels(im);
+    if(!source)return;
+    const auto *src=reinterpret_cast<const Color *>(source);
+    const auto *alpha=source+im.w*im.h*2;
     auto *fb=g_.pixels();
     const int x0=cx-size/2,y0=cy-size/2;
     constexpr uint32_t denominator=255u*65536u;
@@ -166,7 +169,8 @@ void Ui::card(int cx, int cy, int w, int h, Color fill, Color border) {
     rounded(w,h,fill);
 }
 void Ui::image(const Image &im, int cx, int cy, Color ink) {
-    const uint8_t *source = assets + im.offset;
+    const uint8_t *source = imagePixels(im);
+    if (!source) return;
     const int x0 = cx-im.w/2, y0 = cy-im.h/2;
     const auto *pixels = reinterpret_cast<const Color *>(source);
     const uint8_t *alpha = im.mask ? source : source + im.w*im.h*2;

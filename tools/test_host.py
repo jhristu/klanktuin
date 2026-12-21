@@ -10,12 +10,12 @@ out = ROOT / "build-host"
 out.mkdir(exist_ok=True)
 subprocess.run([sys.executable, str(ROOT / "tools/build_content.py")], check=True)
 sources = ["tests/host_test.cpp", "main/model.cpp", "main/ui.cpp", "main/maze.cpp", "main/arcade.cpp", "main/grand_prix.cpp", "main/penalty.cpp", "generated/content.cpp",
-           "generated/music.cpp",
+            "generated/music.cpp", "main/image_cache.cpp",
            "components/engine/gfx.cpp", "components/engine/font5x7.cpp"]
 subprocess.run(["c++", "-std=c++17", "-g", "-O1", "-Wall", "-Wextra", "-Werror",
                 "-fsanitize=address,undefined", "-fno-omit-frame-pointer",
                 "-Itests/host", "-Imain", "-Icomponents/engine/include",
-                *sources, "-o", str(out / "test")], cwd=ROOT, check=True)
+                *sources, "-lz", "-o", str(out / "test")], cwd=ROOT, check=True)
 subprocess.run([str(out / "test"), str(ROOT / "generated/content.bin"), str(out),
                 str(ROOT / "generated/music.bin")], check=True)
 for path in out.glob("*.ppm"):

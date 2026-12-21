@@ -240,7 +240,10 @@ def build(out, review_wavs=False):
         return offset
     def append(data):
         return pack(blob, data)
+    mask_offsets = {}
+    max_image_bytes = 0
     def image(im, is_mask=False):
+        nonlocal max_image_bytes
         if is_mask:
             data = im.tobytes()
         else:
@@ -248,7 +251,15 @@ def build(out, review_wavs=False):
             # RGB565 in display wire order, followed by full 8-bit coverage.
             data = b"".join(struct.pack(">H", ((r & 248) << 8) | ((g & 252) << 3) | (b >> 3))
                             for r, g, b, a in rgba) + bytes(a for r, g, b, a in rgba)
-        return f"{{{append(data)}, {im.width}, {im.height}, {'true' if is_mask else 'false'}}}"
+        max_image_bytes = max(max_image_bytes, len(data))
+        if is_mask and data in mask_offsets:
+            offset, length = mask_offsets[data]
+        else:
+            packed = zlib.compress(data, 9)
+            offset, length = append(packed), len(packed)
+            if is_mask:
+                mask_offsets[data] = offset, length
+        return f"{{{offset}, {length}, {im.width}, {im.height}, {'true' if is_mask else 'false'}}}"
     clips = []
     music_clips = []
     def clip(data, rate, encoding, max_seconds=10, table=None, store=None):
@@ -329,7 +340,8 @@ def build(out, review_wavs=False):
                                 ("Image", "labels[]", labels), ("Image", "icons[]", icons)):
         cpp += f"const {type_} {name} = {{\n" + ",\n".join(values) + "\n};\n"
     cpp += "const uint8_t tileSounds[] = {" + ",".join(map(str, m["tile_sounds"])) + "};\n"
-    for name, value in (("assetBytes", len(blob)), ("clipCount", len(clips)), ("wordCount", len(rows)),
+    for name, value in (("assetBytes", len(blob)), ("maxImageBytes", max_image_bytes),
+                        ("clipCount", len(clips)), ("wordCount", len(rows)),
                         ("soundCount", len(m["sounds"])), ("tileCount", len(glyphs))):
         cpp += f"const size_t {name} = {value};\n"
     cpp += f"const uint16_t chimeClip = {chime};\n"

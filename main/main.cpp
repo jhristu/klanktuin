@@ -7,6 +7,7 @@
 #include "speech.h"
 #include "ui.h"
 #include "driver/rtc_io.h"
+#include "image_cache.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_random.h"
@@ -137,7 +138,7 @@ bool contentValid() {
     }
     auto validImage=[](const Image &im) {
         const size_t n=size_t(im.w)*im.h*(im.mask?1:3);
-        return im.w&&im.h&&im.offset<=assetBytes&&n<=assetBytes-im.offset;
+        return im.w&&im.h&&n<=maxImageBytes&&im.packedBytes&&im.offset<=assetBytes&&im.packedBytes<=assetBytes-im.offset;
     };
     for(size_t i=0;i<wordCount;++i) {
         const auto &w=words[i];
@@ -221,7 +222,7 @@ void appTask(void *) {
     if(!gfx.init()||!display.init()) {ESP_LOGE(Tag,"display allocation failed");vTaskDelete(nullptr);return;}
     gfx.clear(wc::colors::black);display.present(gfx);
     display_set_brightness(BrightnessLevels[settings.brightness]);
-    if(!contentValid()) {
+    if(!contentValid()||!initImageCache()) {
         gfx.textCentered(233,233,"CONTENT ERROR",wc::colors::white,3,false);
         display.present(gfx);ESP_LOGE(Tag,"content validation failed");vTaskDelete(nullptr);return;
     }
