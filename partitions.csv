@@ -5,4 +5,5 @@ phy_init,data,phy,0xf000,0x1000,
 factory,app,factory,0x10000,0x7F0000,
 content,data,undefined,0x800000,0x1400000,readonly
 music,data,undefined,0x1C00000,0x200000,readonly
+voice,data,nvs,0x1E00000,0x4000,
 coredump,data,coredump,0x1FF0000,64K,
