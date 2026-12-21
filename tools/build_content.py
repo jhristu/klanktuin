@@ -241,6 +241,35 @@ def build(out, review_wavs=False):
         return offset
     def append(data):
         return pack(blob, data)
+    def load_arcade_art(name):
+        return Image.open(ROOT / "content/arcade_art" / f"{name}.png").convert("RGBA")
+    def arcade_art(name, masked=False, art=None):
+        if art is None:
+            art = load_arcade_art(name)
+        if art.size != (233, 233):
+            raise ValueError(f"{name}: expected 233×233 arcade artwork")
+        bounds = art.getbbox() if masked else (0, 0, *art.size)
+        if not bounds:
+            raise ValueError(f"{name}: empty arcade artwork")
+        x, y, right, bottom = bounds
+        palette = [0] if masked else []
+        indices = {}
+        pixels = bytearray()
+        for r, g, b, a in art.crop(bounds).getdata():
+            if masked and not a:
+                pixels.append(0)
+                continue
+            color = ((r & 248) << 8) | ((g & 252) << 3) | (b >> 3)
+            if color not in indices:
+                indices[color] = len(palette)
+                palette.append(color)
+            if len(palette) > 256:
+                raise ValueError(f"{name}: more than 256 RGB565 palette entries")
+            pixels.append(indices[color])
+        packed = struct.pack(">256H", *(palette + [0] * (256 - len(palette))))
+        return f"{{{append(packed + pixels)}, {x}, {y}, {right-x}, {bottom-y}, {str(masked).lower()}}}"
+    def arcade_art_set(names):
+        return "{" + ",".join(arcade_art(name, True) for name in names) + "}"
     mask_offsets = {}
     max_image_bytes = 0
     def image(im, is_mask=False):
@@ -343,6 +372,16 @@ def build(out, review_wavs=False):
     labels = [image(mask(text, 36 if text in ("KLANKTUIN", "SPEELPAUZE", "SPELLETJE!") else 26), True)
               for i, text in enumerate(LABELS)]
     icons = [image(icon_headphones(), True), image(icon_book(), True), image(icon_blocks(), True)]
+    arcade_plates = [
+        ("mazeBackArt", arcade_art("maze-back")),
+        ("mazeFloorArt", arcade_art("maze-floor", True)),
+        ("mazeGoalArt", arcade_art("maze-goal", True)),
+        ("mazeRailRows[2]", arcade_art_set(f"maze-row-{n}" for n in (27, 35))),
+        ("mazeRailColumns[2]", arcade_art_set(f"maze-column-{n}" for n in (27, 35))),
+        ("mazeTraps[2]", arcade_art_set(f"maze-trap-{n}" for n in (8, 11))),
+        ("mazeStarts[2]", arcade_art_set(f"maze-start-{n}" for n in (7, 9))),
+        ("mazeMarbles[7]", arcade_art_set(f"maze-marble-{n}" for n in range(1, 8))),
+    ]
     rows = []
     for index, w in enumerate(m["words"]):
         tiles = ",".join(map(str, w["tiles"]))
@@ -361,6 +400,8 @@ def build(out, review_wavs=False):
     for name, items in (("soundReviewCrc", m["sounds"]),
                         ("wordReviewCrc", [(w["id"], w["word"]) for w in m["words"]])):
         cpp += f"const uint32_t {name} = 0x{zlib.crc32(json.dumps(items).encode()):08x};\n"
+    for name, value in arcade_plates:
+        cpp += f"const ArcadeArt {name} = {value};\n"
     for name, value in (("assetBytes", len(blob)), ("maxImageBytes", max_image_bytes),
                         ("clipCount", len(clips)), ("wordCount", len(rows)),
                         ("soundCount", len(m["sounds"])), ("tileCount", len(glyphs))):

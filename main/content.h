@@ -30,6 +30,8 @@ extern const Image letters[][3];
 extern const Image gameLetters[][3];
 extern const Image labels[];
 extern const Image icons[];
+extern const ArcadeArt mazeBackArt, mazeFloorArt, mazeGoalArt;
+extern const ArcadeArt mazeRailRows[2], mazeRailColumns[2], mazeTraps[2], mazeStarts[2], mazeMarbles[7];
 extern const uint16_t chimeClip;
 extern const uint16_t beepClip;
 extern const uint16_t echoClips[4];

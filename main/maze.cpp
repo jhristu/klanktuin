@@ -1,7 +1,8 @@
 // Maze generation and rolling physics adapted from PartiallyFrozen/tilt-a-tron,
 // games/maze/maze.c. Distributed under LICENSE.upstream.
 #include "maze.h"
-#include "content.h"
+#include "arcade_art.h"
+#include "pixel_ui.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -10,46 +11,14 @@ namespace kt {
 namespace {
 using wc::rgb;
 constexpr int CX = wc::Gfx::CX, CY = 226;
-constexpr auto Black = wc::colors::black;
-constexpr auto Ink = rgb(39, 23, 18), Cream = rgb(255, 238, 204);
-constexpr auto Gold = rgb(255, 203, 111), Green = rgb(14, 99, 72);
-constexpr auto Wood = rgb(194, 149, 89), Plank = rgb(206, 159, 99);
-constexpr auto Seam = rgb(176, 132, 76);
-constexpr auto GrainLight = rgb(221, 175, 113), GrainDark = rgb(182, 136, 81);
-constexpr auto Rail = rgb(100, 54, 29), RailLight = rgb(159, 99, 52);
+constexpr int RailArtInset = 32; // Rail variants start at art pixel (16, 16).
+constexpr auto Cream = seaside::cream, Gold = seaside::sun;
+constexpr auto MarbleShadow = rgb(112, 80, 51);
+constexpr int TimerX = CX + 32, TimerY = 31, TimerScale = 2;
 constexpr float Gravity = 1350.0f, MaxSpeed = 360.0f;
 
-void drawFloor(wc::Gfx &gfx, int x, int y, int size) {
-    constexpr int PlankHeight = 14, PlankLength = 92;
-    for (int top = y - y % PlankHeight; top < y + size; top += PlankHeight) {
-        const int row = top / PlankHeight;
-        const int first = (row % 3) * 31 - PlankLength;
-        const int band = std::max(y, top);
-        const int height = std::min(y + size, top + PlankHeight) - band;
-        for (int left = first; left < x + size; left += PlankLength) {
-            const int start = std::max(x, left);
-            const int width = std::min(x + size, left + PlankLength) - start;
-            if (width <= 0) continue;
-            const auto color = (row + (left - first) / PlankLength) % 2 ? Wood : Plank;
-            gfx.fillRect(start, band, width, height, color);
-            if (left == start) gfx.vline(start, band, height, Seam);
-        }
-        if (top == band) gfx.hline(x, top, size, Seam);
-    }
-
-    // Keep the grain fixed to the floor without consuming the board generator's RNG.
-    uint32_t grain = uint32_t(x + y * wc::Gfx::W);
-    for (int i = 0; i < size * size / 48; ++i) {
-        grain = grain * 1664525u + 1013904223u;
-        const int px = x + int((grain >> 16) % (size - 1));
-        const int py = y + int((grain >> 24) % size);
-        const int joint = ((py / PlankHeight) % 3) * 31;
-        const int offset = (px - joint + PlankLength) % PlankLength;
-        const int width = grain & 1 ? 1 : 2;
-        if (py % PlankHeight && offset > 0 && offset <= PlankLength - width) {
-            gfx.hline(px, py, width, grain & 2 ? GrainLight : GrainDark);
-        }
-    }
+void drawPiece(wc::Gfx &gfx, const ArcadeArt &art, int x, int y) {
+    drawArcadeArt(gfx, art, x - wc::Gfx::CX, y - wc::Gfx::CY);
 }
 }
 
@@ -250,53 +219,60 @@ uint16_t Maze::step(float xTilt, float yTilt, float seconds) {
 }
 
 void Maze::drawBoard(wc::Gfx &gfx, bool timed) const {
-    gfx.clear(Black);
+    drawArcadeArt(gfx, mazeBackArt);
+    const int size = side_ == 5 ? 1 : 0;
+    // Clip the same continuous plank texture to the maze's generated outline.
     for (int i = 0; i < side_ * side_; ++i) {
         if (!(cells_[i] & Cell)) continue;
         const int x = cellX(i) - cellSize_ / 2, y = cellY(i) - cellSize_ / 2;
-        drawFloor(gfx, x, y, cellSize_);
+        gfx.setClip(x, y, cellSize_, cellSize_);
+        drawArcadeArt(gfx, mazeFloorArt);
+    }
+    gfx.clearClip();
+    for (int i = 0; i < side_ * side_; ++i) {
         if (cells_[i] & Hole) {
-            const int r = cellSize_ * 3 / 10;
-            gfx.fillCircle(cellX(i), cellY(i) + 2, r + 2, Gold);
-            gfx.fillCircle(cellX(i), cellY(i), r + 1, Rail);
-            gfx.fillCircle(cellX(i), cellY(i) + 2, r - 2, Ink);
+            drawPiece(gfx, mazeTraps[size], cellX(i), cellY(i));
         }
     }
-    gfx.fillCircle(cellX(start_), cellY(start_), int(radius_) + 5, Green);
-    gfx.fillCircle(cellX(start_), cellY(start_), int(radius_) + 1, Wood);
-
-    const int flagX = cellX(finish_) - 10, flagY = cellY(finish_) - 14;
-    gfx.fillRect(flagX - 2, flagY - 2, 27, 21, Ink);
-    gfx.fillRect(flagX - 2, flagY, 3, 32, Ink);
-    for (int r = 0; r < 3; ++r) for (int c = 0; c < 4; ++c) {
-        gfx.fillRect(flagX + c * 6, flagY + r * 6, 6, 6, (r + c) % 2 ? Ink : Cream);
-    }
+    drawPiece(gfx, mazeStarts[size], cellX(start_), cellY(start_));
+    drawPiece(gfx, mazeGoalArt, cellX(finish_), cellY(finish_));
     for (int i = 0; i < wallCount_; ++i) {
         const auto &w = walls_[i];
-        gfx.fillRect(w.left, w.top, w.right - w.left, w.bottom - w.top, Rail);
-        gfx.hline(w.left, w.top, w.right - w.left, RailLight);
-        gfx.vline(w.left, w.top, w.bottom - w.top, RailLight);
+        const auto &rail = w.right - w.left > w.bottom - w.top ? mazeRailRows[size] : mazeRailColumns[size];
+        drawArcadeArt(gfx, rail, w.left - RailArtInset, w.top - RailArtInset);
     }
     char level[20], best[20];
     std::snprintf(level, sizeof(level), "LEVEL %d", level_);
     std::snprintf(best, sizeof(best), "BEST %u", unsigned(best_));
-    gfx.textCentered(timed ? CX - 32 : CX, 38, level, Cream, 3, true);
-    gfx.textCentered(CX, 420, best, rgb(216, 188, 146), 2, true);
+    if (timed) {
+        pixelui::hud(gfx, CX - 104, 22, 208, 34, Gold);
+        gfx.fillRect(CX + 21, 30, 2, 18, seaside::muted);
+    } else {
+        pixelui::hud(gfx, CX - 79, 22, 158, 34, Gold);
+    }
+    const int levelWidth = timed ? 120 : 146;
+    const int levelScale = wc::Gfx::textWidth(level, 3, true) <= levelWidth ? 3 : 2;
+    gfx.textCentered(timed ? CX - 41 : CX, 38, level, Cream, levelScale, true);
+    const int width = wc::Gfx::textWidth(best, 2, true) + 32;
+    pixelui::hud(gfx, CX - width / 2, 406, width, 28, Gold);
+    gfx.textCentered(CX, 420, best, Cream, 2, true);
 }
 
 void Maze::draw(wc::Gfx &gfx, std::optional<int> remainingSeconds) {
-    if (boardDirty_) {
+    if (boardDirty_ || remainingSeconds.has_value() != (lastSeconds_ >= 0)) {
         drawBoard(gfx, remainingSeconds.has_value());
         boardDirty_ = marbleVisible_ = false;
         lastSeconds_ = -1;
     }
-    if (remainingSeconds && lastSeconds_ != *remainingSeconds) {
-        char timer[8];
-        const unsigned seconds = unsigned(std::clamp(*remainingSeconds, 0, 60));
-        std::snprintf(timer, sizeof(timer), "%u:%02u", seconds / 60, seconds % 60);
-        gfx.fillRect(CX + 55, 31, 48, 14, Black);
-        gfx.text(CX + 55, 31, timer, Gold, 2, true);
-        lastSeconds_ = *remainingSeconds;
+    if (remainingSeconds && lastSeconds_ != std::max(*remainingSeconds, 0)) {
+        char timer[16];
+        const int seconds = std::max(*remainingSeconds, 0);
+        std::snprintf(timer, sizeof(timer), "%d:%02d", seconds / 60, seconds % 60);
+        const int scale = wc::Gfx::textWidth(timer, TimerScale, true) <= 68 ? TimerScale : 1;
+        // Clear the whole inset so a shorter time cannot leave an old digit.
+        gfx.fillRect(TimerX, TimerY, 68, 14, seaside::ink);
+        gfx.text(TimerX, TimerY + (14 - wc::Gfx::textHeight(scale)) / 2, timer, Gold, scale, true);
+        lastSeconds_ = seconds;
     }
 
     if (marbleVisible_) gfx.blit(underMarble_, Patch, Patch, patchX_, patchY_);
@@ -311,11 +287,8 @@ void Maze::draw(wc::Gfx &gfx, std::optional<int> remainingSeconds) {
         std::copy_n(gfx.pixels() + (patchY_ + row) * wc::Gfx::W + patchX_, Patch,
                     underMarble_ + row * Patch);
     }
-    gfx.fillCircle(x + 2, y + 3, r, Rail);
-    gfx.fillCircle(x, y, r, rgb(51, 72, 81));
-    gfx.fillCircle(x - 1, y - 1, r - 1, rgb(154, 183, 197));
-    gfx.fillCircle(x - r / 4, y - r / 4, r * 2 / 3, rgb(201, 222, 226));
-    gfx.fillCircle(x - r / 3, y - r / 3, r / 3, Cream);
+    gfx.fillCircle(x + 2, y + 3, r, MarbleShadow);
+    drawPiece(gfx, mazeMarbles[(r - 1) / 2], x, y);
     if (phase_ == Phase::Cleared) gfx.circle(x, y, r + 4, Gold);
 }
 }

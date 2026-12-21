@@ -992,16 +992,22 @@ int main(int argc,char **argv) {
     }
     Maze maze;
     maze.start(42);
-    maze.draw(gfx,60);
+    maze.draw(gfx,300);
     const std::vector<wc::Color> firstMaze(gfx.pixels(),gfx.pixels()+wc::Gfx::W*wc::Gfx::H);
     maze.step(0,0,0.033f);
     assert(!maze.roundInProgress());
-    maze.draw(gfx,60);
+    maze.draw(gfx,300);
     assert(std::equal(firstMaze.begin(),firstMaze.end(),gfx.pixels()));
     save(gfx,std::string(argv[2])+"/maze.ppm");
+    maze.draw(gfx,299);
+    assert(!std::equal(firstMaze.begin(),firstMaze.end(),gfx.pixels()));
+    const std::vector<wc::Color> refreshedTimer(gfx.pixels(),gfx.pixels()+wc::Gfx::W*wc::Gfx::H);
+    maze.start(42);
+    maze.draw(gfx,299);
+    assert(std::equal(refreshedTimer.begin(),refreshedTimer.end(),gfx.pixels()));
     for (int frame=0;frame<12;++frame) maze.step(0,0.5f,0.033f);
     assert(maze.roundInProgress());
-    maze.draw(gfx,60);
+    maze.draw(gfx,300);
     assert(!std::equal(firstMaze.begin(),firstMaze.end(),gfx.pixels()));
     assert(std::equal(firstMaze.begin(),firstMaze.begin()+60*wc::Gfx::W,gfx.pixels()));
     maze.start(42);
