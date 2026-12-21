@@ -1144,14 +1144,45 @@ void GrandPrix::draw(Gfx &g) const {
         std::snprintf(text, sizeof(text), "%d", lights_);
         g.textCentered(CX, 255, go ? "GO!" : text, go ? Mint : White, 7, true);
     } else if (phase_ == Phase::Finished) {
-        panel(g, CX - 169, 195, 338, 106, track.accent);
-        checks(g, CX - 29, 205, 5, track.accent);
-        checks(g, CX + 9, 205, 5, track.accent);
+        const bool podium = place_ <= 3;
+        const int titleY = podium ? 151 : 237;
+        const int lapY = podium ? 331 : 270;
+        if (podium) {
+            panel(g, CX - 169, 124, 338, 240, track.accent);
+            checks(g, CX - 149, titleY - 5, 5, track.accent);
+            checks(g, CX + 129, titleY - 5, 5, track.accent);
+
+            int order[Rivals];
+            for (int i = 0; i < Rivals; ++i) order[i] = i;
+            std::sort(order, order + Rivals, [this](int a, int b) {
+                return rivals_[a].distance > rivals_[b].distance;
+            });
+            constexpr Color medals[] = {Gold, Smoke, rgb(221, 143, 89)};
+            for (int rank = 1; rank <= 3; ++rank) {
+                const int x = CX + (rank == 1 ? 0 : rank == 2 ? -98 : 98);
+                const int top = 240 + (rank - 1) * 18;
+                const bool player = rank == place_;
+                const int livery = player ? Rivals : order[rank < place_ ? rank - 1 : rank - 2];
+                car(g, x, top - 2, 78, livery);
+                if (player) {
+                    pixelui::chamfer(g, x - 26, top - 69, 52, 20, 4, White);
+                    g.textCentered(x, top - 59, "JIJ", Ink, 2, true);
+                }
+                g.fillRect(x - 48, top, 96, 310 - top, medals[rank - 1]);
+                g.fillRect(x - 48, top, 96, 3, White);
+                std::snprintf(text, sizeof(text), "%d", rank);
+                g.textCentered(x, top + 18, text, Ink, 3, true);
+            }
+        } else {
+            panel(g, CX - 169, 195, 338, 106, track.accent);
+            checks(g, CX - 29, 205, 5, track.accent);
+            checks(g, CX + 9, 205, 5, track.accent);
+        }
         std::snprintf(text, sizeof(text), "FINISH! P%d", place_);
-        g.textCentered(CX, 237, text, place_ == 1 ? Mint : White, 4, true);
+        g.textCentered(CX, titleY, text, place_ == 1 ? Mint : White, 4, true);
         std::snprintf(text, sizeof(text), "BESTE RONDE %.1f S", double(bestLap_));
-        g.textCentered(CX, 270, text, Gold, 2, true);
-        g.textCentered(CX, 289, "TIK VOOR DE VOLGENDE RACE", Smoke, 1, true);
+        g.textCentered(CX, lapY, text, Gold, 2, true);
+        g.textCentered(CX, lapY + 19, "TIK VOOR DE VOLGENDE RACE", Smoke, 1, true);
     }
 }
 }
