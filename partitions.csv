@@ -1,9 +1,8 @@
-# Standalone layout: a factory app sized to the bootloader's 16 MiB read
-# window, plus a music data partition above it. No OTA slots, so updates always
-# require USB flashing the partition table too.
+# 32 MiB flash. Install the table, factory app and both data images together.
 # Name,Type,SubType,Offset,Size,Flags
 nvs,data,nvs,0x9000,0x6000,
 phy_init,data,phy,0xf000,0x1000,
-factory,app,factory,0x10000,0xFF0000,
-music,data,undefined,0x1000000,0x200000,
+factory,app,factory,0x10000,0x7F0000,
+content,data,undefined,0x800000,0x1400000,readonly
+music,data,undefined,0x1C00000,0x200000,readonly
 coredump,data,coredump,0x1FF0000,64K,

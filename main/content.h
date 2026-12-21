@@ -13,6 +13,7 @@ struct Word { uint16_t id, picture, clip; uint8_t length; uint8_t tiles[8]; cons
 constexpr uint16_t NoClip = 65535;
 extern const uint8_t *assets;
 extern const size_t assetBytes;
+extern const uint32_t assetCrc;
 extern const Clip clips[];
 extern const size_t clipCount;
 extern const Word words[];

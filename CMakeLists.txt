@@ -3,9 +3,13 @@ set(IDF_TARGET esp32s3)
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(klanktuin VERSION 0.1.0)
 
-# Music is too large to share the app image with the bootloader's 16 MiB read
-# window, so it is flashed to its own data partition above 0x1000000.
+if(NOT CONFIG_BOOTLOADER_CACHE_32BIT_ADDR_QUAD_FLASH)
+    message(FATAL_ERROR "Mapped content crosses 16 MiB. Enable CONFIG_IDF_EXPERIMENTAL_FEATURES and CONFIG_BOOTLOADER_CACHE_32BIT_ADDR_QUAD_FLASH in sdkconfig as in sdkconfig.defaults.")
+endif()
+
+# Keep both asset images out of the executable.
 if(TARGET flash)
+    esptool_py_flash_to_partition(flash "content" "${CMAKE_CURRENT_LIST_DIR}/generated/content.bin")
     esptool_py_flash_to_partition(flash "music" "${CMAKE_CURRENT_LIST_DIR}/generated/music.bin")
 endif()
 

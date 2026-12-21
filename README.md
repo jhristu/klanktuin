@@ -22,7 +22,7 @@ built with **ESP-IDF 5.5.5**. Boots directly into LUISTER, LEES, and BOUW.
   reward. The menus use the Seaside Kiosk palette: sand and cream surfaces,
   navy lettering, and sea-glass, coral, and yellow activity wedges with custom
   headphones, open-book, and building-block activity icons.
-- Phonics assets, graphics, and sound effects are linked into **read-only flash**.
+- Phonics assets, graphics, and sound effects are mapped from a **read-only flash partition**.
   Arcade music is flashed separately and loaded into PSRAM at startup.
 - Fixed-memory speech decoding: word and letter clips are native **22.05 kHz
   PCM16**, decoded into 220-sample blocks without resampling. The decoder still
@@ -71,10 +71,11 @@ Artifacts:
 
 | File | Purpose |
 | --- | --- |
-| `build-idf/klanktuin.bin` | Application, phonics, graphics, and sound effects |
+| `build-idf/klanktuin.bin` | Application and asset metadata |
+| `generated/content.bin` | Phonics, graphics, and sound effects |
 | `build-idf/klanktuin.elf` | Symbols for debugging |
 | `build-idf/bootloader/bootloader.bin` | Bootloader |
-| `build-idf/partition_table/partition-table.bin` | Factory app and music partition layout |
+| `build-idf/partition_table/partition-table.bin` | Factory app, content and music partition layout |
 | `build-idf/flash_args` | Generated flash offsets and image filenames |
 | `generated/report.json` | Content counts, size, and SHA-256 |
 | `generated/music.bin` | Six arcade loops and six spoken cues for the music data partition |
@@ -96,12 +97,11 @@ games/settings you want to keep. Use a complete USB flash for the first install,
 not Tilt-a-tron's Wi-Fi app-only update endpoint. An app binary alone cannot
 migrate the partition table.
 
-The second-stage bootloader can read only the first **16 MiB** of flash.
-The factory app starts at `0x10000`, leaving **16,711,680 bytes (15.94 MiB)**
-for `klanktuin.bin`. The build checks that limit with `tools/check_image.py`.
-The music partition starts at `0x1000000` and is read by the running app.
-Use a full USB flash to install the updated partition table and matching app and
-music images together.
+This layout requires **32 MiB flash**. The factory app occupies `0x10000`
+through `0x7FFFFF` (7.94 MiB). The 20 MiB content partition starts at
+`0x800000` and the 2 MiB music partition at `0x1C00000`. Use a full USB
+flash to install the new partition table, app and both matching data images.
+The app checks both images against their compiled CRCs at startup.
 
 1. Connect a USB data cable. If necessary, hold **BOOT** while connecting, then
    release it after two seconds to enter the ROM download mode.
@@ -111,7 +111,7 @@ music images together.
    bash idf.sh -p /dev/cu.usbmodem1101 flash monitor
    ```
 
-3. Verify the log shows `music: verified 6 clips` and `klanktuin: ready: 350 words`,
+3. Verify the log shows `content: verified`, `music: verified 6 clips` and `klanktuin: ready: 350 words`,
    and the chooser appears.
    Exit the serial monitor with **Ctrl+]**.
 
@@ -266,7 +266,7 @@ Memory strategy:
 - One internal display DMA band: **14,912 bytes**.
 - Speech output block: **440 bytes**, plus four 220-frame I2S DMA buffers,
   task stacks, and codec/driver allocations.
-- Word clips and arcade effects are linked into the app. The six arcade
+- Word clips and arcade effects are read directly from mapped flash. The six arcade
   loops and six announcements share the separate 2 MiB music partition.
 
 This deliberately uses a shadow framebuffer instead of implementing per-widget

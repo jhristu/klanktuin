@@ -519,6 +519,7 @@ def build(out, review_wavs=False):
                         ("soundCount", len(m["sounds"])), ("tileCount", len(glyphs))):
         cpp += f"const size_t {name} = {value};\n"
     cpp += f"const uint16_t chimeClip = {chime};\n"
+    cpp += f"const uint32_t assetCrc = 0x{zlib.crc32(blob):08x};\n"
     cpp += f"const uint16_t beepClip = {beep};\n"
     springen = next(i for i, word in enumerate(m["words"]) if word["word"] == "springen")
     cpp += f"const uint16_t horseAnnouncementClip = {word_clips[springen]};\n"
@@ -537,11 +538,8 @@ def build(out, review_wavs=False):
     # Arcade loops and announcements share a partition above the 16 MiB boot window.
     if len(music_blob) > 2 * 1024 * 1024:
         raise ValueError("arcade audio exceeds the 2 MiB music partition")
-    # The second-stage bootloader reads flash with 24-bit addresses, so the image
-    # must end below 0x1000000. Leave 512 KiB for code and metadata here and let
-    # tools/check_image.py enforce the exact limit after linking.
-    if len(blob) > 16 * 1024 * 1024 - 0x10000 - 512 * 1024:
-        raise ValueError("content leaves no room below the 16 MiB boot limit")
+    if len(blob) > 20 * 1024 * 1024:
+        raise ValueError("assets exceed the 20 MiB content partition")
     def write_if_changed(path, data):
         if not path.exists() or path.read_bytes() != data:
             path.write_bytes(data)

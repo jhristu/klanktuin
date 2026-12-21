@@ -11,6 +11,8 @@
 #include "driver/rtc_io.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "esp_partition.h"
+#include "esp_rom_crc.h"
 #include "esp_random.h"
 #include "esp_sleep.h"
 #include "esp_timer.h"
@@ -24,9 +26,7 @@
 #include <cmath>
 #include <optional>
 
-extern const uint8_t contentStart[] asm("_binary_content_bin_start");
-extern const uint8_t contentEnd[] asm("_binary_content_bin_end");
-namespace kt { const uint8_t *assets=contentStart; }
+namespace kt { const uint8_t *assets=nullptr; }
 
 namespace {
 using namespace kt;
@@ -195,8 +195,32 @@ void saveMazeBest(uint32_t best) {
     }
     if(err!=ESP_OK)ESP_LOGE(Tag,"maze best save: %s",esp_err_to_name(err));
 }
+bool mapContent() {
+    const auto *part=esp_partition_find_first(ESP_PARTITION_TYPE_DATA,ESP_PARTITION_SUBTYPE_ANY,"content");
+    if(!part||!assetBytes||assetBytes>part->size) {
+        ESP_LOGE(Tag,"content partition missing or too small");
+        return false;
+    }
+    // Keep this mapping for the lifetime of the renderer and audio task.
+    esp_partition_mmap_handle_t handle;
+    const void *data=nullptr;
+    const auto err=esp_partition_mmap(part,0,assetBytes,ESP_PARTITION_MMAP_DATA,&data,&handle);
+    if(err!=ESP_OK) {
+        ESP_LOGE(Tag,"content mapping failed: %s",esp_err_to_name(err));
+        return false;
+    }
+    const auto *bytes=static_cast<const uint8_t *>(data);
+    if(esp_rom_crc32_le(0,bytes,assetBytes)!=assetCrc) {
+        esp_partition_munmap(handle);
+        ESP_LOGE(Tag,"content does not match app; flash all images together");
+        return false;
+    }
+    assets=bytes;
+    ESP_LOGI(Tag,"content: verified %u bytes",unsigned(assetBytes));
+    return true;
+}
 bool contentValid() {
-    if(size_t(contentEnd-contentStart)!=assetBytes||wordCount<2||soundCount<ListenChoiceCount)return false;
+    if(wordCount<2||soundCount<ListenChoiceCount)return false;
     for(size_t i=0;i<clipCount;++i) {
         const auto &c=clips[i];
         const auto size=c.inMusicPartition?musicBytes:assetBytes;
@@ -294,7 +318,7 @@ void appTask(void *) {
     if(!gfx.init()||!display.init()) {ESP_LOGE(Tag,"display allocation failed");vTaskDelete(nullptr);return;}
     gfx.clear(wc::colors::black);display.present(gfx);
     display_set_brightness(BrightnessLevels[settings.brightness]);
-    if(!contentValid()||!initImageCache()) {
+    if(!contentValid()||!mapContent()||!initImageCache()) {
         gfx.clear(seaside::sand);
         gfx.textCentered(233,233,"CONTENT ERROR",seaside::error,3,false);
         display.present(gfx);ESP_LOGE(Tag,"content validation failed");vTaskDelete(nullptr);return;
