@@ -23,6 +23,9 @@ constexpr int MusicFade = OutputRate * 30 / 1000;
 struct Command { Plan plan; uint32_t sequence; uint16_t music=NoClip; };
 QueueHandle_t queue;
 esp_codec_dev_handle_t codec;
+esp_codec_dev_handle_t mic;
+i2s_chan_handle_t rx;
+const audio_codec_data_if_t *dataIf;
 std::atomic<uint32_t> requested{0}, completed{0};
 std::atomic<int> level{2};
 std::atomic<bool> ok{false};
@@ -80,17 +83,19 @@ bool startCodec() {
     chan.dma_desc_num = DmaBuffers;
     chan.dma_frame_num = Chunk;
     chan.auto_clear = true;
-    if (i2s_new_channel(&chan, &tx, nullptr) != ESP_OK) return false;
+    if (i2s_new_channel(&chan, &tx, &rx) != ESP_OK) return false;
     i2s_std_config_t cfg = {
         .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(OutputRate),
         .slot_cfg = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO),
         .gpio_cfg = {.mclk=PIN_I2S_MCLK, .bclk=PIN_I2S_BCLK, .ws=PIN_I2S_WS,
-                     .dout=PIN_I2S_DOUT, .din=I2S_GPIO_UNUSED, .invert_flags={false,false,false}}
+                     .dout=PIN_I2S_DOUT, .din=PIN_I2S_DIN, .invert_flags={false,false,false}}
     };
     if (i2s_channel_init_std_mode(tx,&cfg) != ESP_OK || i2s_channel_enable(tx) != ESP_OK) return false;
+    cfg.slot_cfg=I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_16BIT,I2S_SLOT_MODE_STEREO);
+    if(i2s_channel_init_std_mode(rx,&cfg)!=ESP_OK)return false;
     audio_codec_i2s_cfg_t data = {};
-    data.port=I2S_NUM_0; data.tx_handle=tx;
-    const auto *dataIf = audio_codec_new_i2s_data(&data);
+    data.port=I2S_NUM_0; data.tx_handle=tx; data.rx_handle=rx;
+    dataIf = audio_codec_new_i2s_data(&data);
     audio_codec_i2c_cfg_t ctrl = {};
     ctrl.port=0; ctrl.addr=ES8311_CODEC_DEFAULT_ADDR; ctrl.bus_handle=board_i2c();
     const auto *ctrlIf = audio_codec_new_i2c_ctrl(&ctrl);
@@ -192,6 +197,58 @@ void submit(const Plan &plan, uint16_t music) {
 bool busy(){return requested.load()!=completed.load();}
 bool healthy(){return ok.load();}
 void volume(int v){level=std::max(0,std::min(v,3));}
+bool beginRecording() {
+    if(!healthy()||busy())return false;
+    if(!mic) {
+        audio_codec_i2c_cfg_t ctrl{};
+        ctrl.addr=ES7210_CODEC_DEFAULT_ADDR;
+        ctrl.bus_handle=board_i2c();
+        es7210_codec_cfg_t adc{};
+        adc.ctrl_if=audio_codec_new_i2c_ctrl(&ctrl);
+        adc.mic_selected=ES7210_SEL_MIC1|ES7210_SEL_MIC2;
+        if(!adc.ctrl_if)return false;
+        const auto *driver=es7210_codec_new(&adc);
+        if(!driver) {
+            audio_codec_delete_ctrl_if(adc.ctrl_if);
+            return false;
+        }
+        esp_codec_dev_cfg_t dev={.dev_type=ESP_CODEC_DEV_TYPE_IN,.codec_if=driver,.data_if=dataIf};
+        mic=esp_codec_dev_new(&dev);
+        if(!mic) {
+            audio_codec_delete_codec_if(driver);
+            audio_codec_delete_ctrl_if(adc.ctrl_if);
+            return false;
+        }
+    }
+    esp_codec_dev_close(codec);
+    esp_codec_dev_sample_info_t fs={.bits_per_sample=16,.channel=2,.channel_mask=0,
+                                   .sample_rate=16000,.mclk_multiple=0};
+    if(esp_codec_dev_open(mic,&fs)==ESP_CODEC_DEV_OK&&
+       esp_codec_dev_set_in_gain(mic,30)==ESP_CODEC_DEV_OK)return true;
+    endRecording();
+    return false;
+}
+bool readMicrophone(int16_t *mono,size_t count) {
+    int16_t stereo[640];
+    if(count>320)return false;
+    size_t bytes=0;
+    if(i2s_channel_read(rx,stereo,4*count,&bytes,150)!=ESP_OK||bytes!=4*count)return false;
+    for(size_t i=0;i<count;++i)mono[i]=int16_t((int(stereo[2*i])+stereo[2*i+1])/2);
+    return true;
+}
+bool endRecording() {
+    esp_codec_dev_close(mic);
+    if(!openCodec())ok=false;
+    return healthy();
+}
+bool writeVoice(const int16_t *pcm,size_t count) {
+    if(count>Chunk||busy()||!healthy())return false;
+    const int gains[]={0,6500,14000,24000};
+    int16_t out[Chunk]{};
+    const int gain=gains[level.load()];
+    for(size_t i=0;i<count;++i)out[i]=int32_t(pcm[i])*gain/32768;
+    return esp_codec_dev_write(codec,out,sizeof(out))==ESP_CODEC_DEV_OK;
+}
 void sleep(bool sleeping) {
     if(sleeping) {
         gpio_set_level(PIN_PA_EN,0);
