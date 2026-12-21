@@ -67,6 +67,13 @@ bool loadMusic() {
     return true;
 }
 
+bool openCodec() {
+    esp_codec_dev_sample_info_t fs={.bits_per_sample=16,.channel=1,.channel_mask=0,
+                                  .sample_rate=OutputRate,.mclk_multiple=0};
+    return esp_codec_dev_open(codec,&fs)==ESP_CODEC_DEV_OK &&
+           esp_codec_dev_set_out_vol(codec,100)==ESP_CODEC_DEV_OK;
+}
+
 bool startCodec() {
     i2s_chan_handle_t tx = nullptr;
     i2s_chan_config_t chan = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
@@ -96,11 +103,7 @@ bool startCodec() {
     if (!codecIf) return false;
     esp_codec_dev_cfg_t dev={.dev_type=ESP_CODEC_DEV_TYPE_OUT,.codec_if=codecIf,.data_if=dataIf};
     codec=esp_codec_dev_new(&dev);
-    if (!codec) return false;
-    esp_codec_dev_sample_info_t fs={.bits_per_sample=16,.channel=1,.channel_mask=0,
-                                  .sample_rate=OutputRate,.mclk_multiple=0};
-    return esp_codec_dev_open(codec,&fs)==ESP_CODEC_DEV_OK &&
-           esp_codec_dev_set_out_vol(codec,100)==ESP_CODEC_DEV_OK;
+    return codec && openCodec();
 }
 void task(void *) {
     Command current{};
@@ -186,5 +189,23 @@ void submit(const Plan &plan, uint16_t music) {
 bool busy(){return requested.load()!=completed.load();}
 bool healthy(){return ok.load();}
 void volume(int v){level=std::max(0,std::min(v,3));}
-void amplifier(bool enabled){gpio_set_level(PIN_PA_EN,enabled?1:0);}
+void sleep(bool sleeping) {
+    if(sleeping) {
+        gpio_set_level(PIN_PA_EN,0);
+        // The worker is idle once the empty plan has finished. Don't close
+        // the codec if a timed-out drain could still be writing to I2S.
+        if(codec&&!busy())esp_codec_dev_close(codec);
+        else if(busy())ESP_LOGW("speech","audio drain timed out");
+        return;
+    }
+    if(!healthy())return;
+    if(!openCodec()) {
+        esp_codec_dev_close(codec);
+        gpio_set_level(PIN_PA_EN,0);
+        ok=false;
+        ESP_LOGE("speech","could not resume audio");
+        return;
+    }
+    gpio_set_level(PIN_PA_EN,1);
+}
 }

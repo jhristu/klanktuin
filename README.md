@@ -153,9 +153,10 @@ BOOT-based USB flashing remains the recovery path even if the app cannot start.
 
 The screen dims after 110 seconds without user input and sleeps after 120
 seconds, allowing current speech to finish. Hints do not reset inactivity.
-On USB power the screen and amplifier turn off while the serial port remains
-available. On battery the firmware requests light sleep and, after five more
-minutes, deep sleep. Either button wakes the watch on USB or battery.
+The screen, audio codec, and amplifier turn off during sleep. On USB power the
+serial port remains available. On battery the firmware enters light sleep and
+switches to deep sleep after five minutes, or sooner if light sleep fails.
+Either button wakes the watch on USB or battery.
 
 Practice time carries across LUISTER, LEES, and BOUW. Only unmuted rounds
 count, and the clock pauses after 30 seconds without input. In the maze,

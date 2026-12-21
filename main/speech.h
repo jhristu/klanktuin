@@ -7,6 +7,6 @@ void submit(const Plan &plan, uint16_t music = NoClip);
 bool busy();
 bool healthy();
 void volume(int level);
-// Call only after submitting an empty plan and waiting for busy() == false.
-void amplifier(bool enabled);
+// Submit an empty plan and allow it to drain before putting audio to sleep.
+void sleep(bool sleeping);
 }

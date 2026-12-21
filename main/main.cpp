@@ -169,34 +169,44 @@ void sleepDevice(Model &m,Display &display) {
     speech::submit(Plan{});
     const int64_t deadline=nowMs()+1000;
     while(speech::busy()&&nowMs()<deadline)vTaskDelay(pdMS_TO_TICKS(10));
-    speech::amplifier(false);
+    speech::sleep(true);
     inputPaused=true;
     while(!inputIdle.load())vTaskDelay(pdMS_TO_TICKS(5));
     display_sleep(true);
     waitForButtonRelease(BTN_BOOT);
-    // Keep the USB serial connection alive while charging, with the AMOLED off.
-    while(!buttons_read()&&pmu_usb_power())vTaskDelay(pdMS_TO_TICKS(20));
-    if(!buttons_read()) {
+    while(!buttons_read()) {
+        // Keep the USB serial connection alive while charging, with the AMOLED off.
+        if(pmu_usb_power()) {
+            vTaskDelay(pdMS_TO_TICKS(20));
+            continue;
+        }
+        if(buttons_read())break;
         ESP_ERROR_CHECK(gpio_wakeup_enable(PIN_KEY_BOOT,GPIO_INTR_LOW_LEVEL));
         ESP_ERROR_CHECK(gpio_wakeup_enable(PIN_KEY_PWR,
             PWR_ACTIVE_LEVEL?GPIO_INTR_HIGH_LEVEL:GPIO_INTR_LOW_LEVEL));
         ESP_ERROR_CHECK(esp_sleep_enable_gpio_wakeup());
         ESP_ERROR_CHECK(esp_sleep_enable_timer_wakeup(300ULL*1000000));
+        const int64_t started=nowMs();
         const esp_err_t result=esp_light_sleep_start();
         const auto cause=esp_sleep_get_wakeup_cause();
         gpio_wakeup_disable(PIN_KEY_BOOT);
         gpio_wakeup_disable(PIN_KEY_PWR);
         esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
-        ESP_LOGI(Tag,"sleep: %s; wake %d",esp_err_to_name(result),int(cause));
-        if(result==ESP_OK&&cause==ESP_SLEEP_WAKEUP_TIMER&&!buttons_read()) {
-            rtc_gpio_pullup_en(PIN_KEY_BOOT);rtc_gpio_pulldown_dis(PIN_KEY_BOOT);
-            // On ESP32-S3, EXT1 uses one trigger level for all pins. PWR uses EXT0.
-            ESP_ERROR_CHECK(esp_sleep_enable_ext0_wakeup(PIN_KEY_PWR,PWR_ACTIVE_LEVEL));
-            ESP_ERROR_CHECK(esp_sleep_enable_ext1_wakeup_io(1ULL<<PIN_KEY_BOOT,ESP_EXT1_WAKEUP_ANY_LOW));
-            esp_deep_sleep_start();
-        }
+        ESP_LOGI(Tag,"light sleep: %s; wake %d after %lld ms",
+                 esp_err_to_name(result),int(cause),(long long)(nowMs()-started));
+        if((result==ESP_OK&&cause==ESP_SLEEP_WAKEUP_GPIO)||buttons_read())break;
+        if(pmu_usb_power())continue;
+        if(buttons_read())break;
+
+        // After the timer or a failed light sleep, stay off until a button wakes us.
+        rtc_gpio_pullup_en(PIN_KEY_BOOT);rtc_gpio_pulldown_dis(PIN_KEY_BOOT);
+        // On ESP32-S3, EXT1 uses one trigger level for all pins. PWR uses EXT0.
+        ESP_ERROR_CHECK(esp_sleep_enable_ext0_wakeup(PIN_KEY_PWR,PWR_ACTIVE_LEVEL));
+        ESP_ERROR_CHECK(esp_sleep_enable_ext1_wakeup_io(1ULL<<PIN_KEY_BOOT,ESP_EXT1_WAKEUP_ANY_LOW));
+        ESP_LOGI(Tag,"entering deep sleep");
+        esp_deep_sleep_start();
     }
-    display_sleep(false);speech::amplifier(true);
+    display_sleep(false);speech::sleep(false);
     waitForButtonRelease(BTN_BOOT|BTN_PWR);
     if(m.inArcade())m.leaveArcade(nowMs());
     else if(beforeSleep==Screen::Choose)m.choose();
