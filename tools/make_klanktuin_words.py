@@ -18,7 +18,8 @@ The same names may be put in `.env` in the repository root, which is ignored by
 git. The model defaults to eleven_v4 with language_code "nl"; override it with
  ELEVENLABS_MODEL_ID or --model. Each synthesized word has its own request in
  content/pronunciations.json. A word can be synthesized at the end of a natural
- Dutch sentence; clip_start_seconds marks where to cut off the lead-in.
+ Dutch sentence; clip_start_seconds and clip_end_seconds bound the desired
+ word in the original recording.
 The language must still be forced: models such as eleven_multilingual_v2 ignore
 language_code and are rejected. ElevenLabs' MP3s are cached under
 build/klanktuin_words so a rerun only pays for words that are new or changed. A
@@ -254,8 +255,22 @@ def decode(path):
     return samples
 
 
-def encode_pcm(samples, word):
+def encode_pcm(samples, word, clip_start_seconds=0, clip_end_seconds=None):
     """Trim to the spoken word, normalize, and encode as 16-bit PCM."""
+    if (not isinstance(clip_start_seconds, (int, float))
+            or not 0 <= clip_start_seconds < len(samples) / RATE):
+        raise ValueError(f"{word}: clip_start_seconds is outside the synthesized audio")
+    if clip_end_seconds is not None:
+        if (not isinstance(clip_end_seconds, (int, float))
+                or not clip_start_seconds < clip_end_seconds <= len(samples) / RATE):
+            raise ValueError(f"{word}: clip_end_seconds is outside the synthesized audio")
+        samples = samples[round(clip_start_seconds * RATE):round(clip_end_seconds * RATE)]
+        # Fade the final 15 ms to avoid a click when cutting mid-utterance.
+        fade = min(len(samples), round(0.015 * RATE))
+        for i in range(fade):
+            samples[-1 - i] = round(samples[-1 - i] * i / fade)
+    else:
+        samples = samples[round(clip_start_seconds * RATE):]
     peak = max((abs(value) for value in samples), default=0)
     if peak == 0:
         raise ValueError(f"{word}: silent audio")
@@ -433,11 +448,9 @@ def main():
         sidecar.parent.mkdir(parents=True, exist_ok=True)
         sidecar.write_text(json.dumps({"digest": digest, "payload": payload}, indent=2) + "\n")
         samples = decode(path)
-        clip_start = pronunciations[word["word"]].get("clip_start_seconds", 0)
-        if (not isinstance(clip_start, (int, float))
-                or not 0 <= clip_start < len(samples) / RATE):
-            sys.exit(f"{word['word']}: clip_start_seconds is outside the synthesized audio")
-        data = encode_pcm(samples[round(clip_start * RATE):], word["word"])
+        config = pronunciations[word["word"]]
+        data = encode_pcm(samples, word["word"], config.get("clip_start_seconds", 0),
+                          config.get("clip_end_seconds"))
         (AUDIO / word["audio"]).write_bytes(data)
         total += len(data)
         log_entries.append((word, payload, path, digest))

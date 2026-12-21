@@ -1466,7 +1466,8 @@
     "model": "eleven_v4",
     "language": "nl",
     "text": "juf",
-    "seed": 0
+    "seed": 0,
+    "clip_end_seconds": 0.335
   },
   "boer": {
     "model": "eleven_v4",
