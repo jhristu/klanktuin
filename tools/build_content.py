@@ -357,6 +357,10 @@ def build(out, review_wavs=False):
     cpp += "const uint8_t tileSpellings[] = {" + ",".join(
         str(m["letters"].index(text)) for text in m["letters"]) + "};\n"
     cpp += "const uint8_t tileLetterCounts[] = {" + ",".join(str(len(text)) for text in m["letters"]) + "};\n"
+    # Review slots follow the content order. Reject older saves if those slots change meaning.
+    for name, items in (("soundReviewCrc", m["sounds"]),
+                        ("wordReviewCrc", [(w["id"], w["word"]) for w in m["words"]])):
+        cpp += f"const uint32_t {name} = 0x{zlib.crc32(json.dumps(items).encode()):08x};\n"
     for name, value in (("assetBytes", len(blob)), ("maxImageBytes", max_image_bytes),
                         ("clipCount", len(clips)), ("wordCount", len(rows)),
                         ("soundCount", len(m["sounds"])), ("tileCount", len(glyphs))):

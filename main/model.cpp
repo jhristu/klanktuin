@@ -2,10 +2,105 @@
 #include <algorithm>
 
 namespace kt {
+namespace {
+constexpr uint8_t ShortReviewWait = 3, LongReviewWait = 8, ReviewGap = 2;
+// Four bytes of content identity followed by the mode's review gap.
+constexpr size_t ReviewHeaderSize = 5;
+
+uint32_t reviewCrc(Mode mode) { return mode == Mode::Listen ? soundReviewCrc : wordReviewCrc; }
+}
+
+Model::Model(uint32_t seed) : rng_(seed ? seed : 1) {
+    review_[int(Mode::Listen)].items.resize(soundCount);
+    review_[int(Mode::Read)].items.resize(wordCount);
+    review_[int(Mode::Build)].items.resize(wordCount);
+}
+
+std::vector<uint8_t> Model::reviewData(Mode m) const {
+    const auto &review = review_[int(m)];
+    std::vector<uint8_t> data;
+    data.reserve(ReviewHeaderSize + 2 * review.items.size());
+    const uint32_t crc = reviewCrc(m);
+    for (int shift = 0; shift < 32; shift += 8) data.push_back(uint8_t(crc >> shift));
+    data.push_back(review.gap);
+    for (const auto &item : review.items) {
+        data.push_back(item.stage);
+        data.push_back(item.wait);
+    }
+    return data;
+}
+
+void Model::restoreReview(Mode m, const std::vector<uint8_t> &data) {
+    auto &review = review_[int(m)];
+    if (data.size() != ReviewHeaderSize + 2 * review.items.size() || data[4] > ReviewGap) return;
+    const uint32_t crc = reviewCrc(m);
+    for (int i = 0; i < 4; ++i)
+        if (data[i] != uint8_t(crc >> (8 * i))) return;
+    for (size_t i = ReviewHeaderSize; i < data.size(); i += 2) {
+        const uint8_t stage = data[i], wait = data[i + 1];
+        if (stage > 2 || wait > (stage == 2 ? LongReviewWait : stage == 1 ? ShortReviewWait : 0)) return;
+    }
+    review.gap = data[4];
+    for (size_t i = 0; i < review.items.size(); ++i)
+        review.items[i] = {data[ReviewHeaderSize + 2 * i], data[ReviewHeaderSize + 2 * i + 1]};
+    review.dirty = false;
+}
+
 uint32_t Model::random() {
     rng_ ^= rng_ << 13; rng_ ^= rng_ >> 17; rng_ ^= rng_ << 5;
     return rng_;
 }
+int Model::pickTarget(int previous) {
+    const auto &review = review_[int(mode)];
+    int due = -1, ordinary = -1;
+    unsigned dueCount = 0, ordinaryCount = 0;
+    for (int i = 0; i < int(review.items.size()); ++i) {
+        if (i == previous) continue;
+        const auto &item = review.items[i];
+        if (!item.stage) {
+            if (random() % ++ordinaryCount == 0) ordinary = i;
+        } else if (!review.gap && !item.wait) {
+            if (random() % ++dueCount == 0) due = i;
+        }
+    }
+    reviewRound_ = due >= 0;
+    if (reviewRound_) return due;
+    if (ordinary >= 0) return ordinary;
+    // Keep the game playable even when every item except the last is in review.
+    int fallback = random() % review.items.size();
+    if (fallback == previous && review.items.size() > 1)
+        fallback = (fallback + 1) % review.items.size();
+    return fallback;
+}
+
+void Model::judgeRound(bool missed) {
+    if (roundJudged_) return;
+    roundJudged_ = true;
+    auto &review = review_[int(mode)];
+    const size_t index = mode == Mode::Listen ? target : word;
+    for (size_t i = 0; i < review.items.size(); ++i) {
+        if (i != index && review.items[i].wait) {
+            --review.items[i].wait;
+            review.dirty = true;
+        }
+    }
+    if (reviewRound_) {
+        review.gap = ReviewGap;
+        review.dirty = true;
+    } else if (review.gap) {
+        --review.gap;
+        review.dirty = true;
+    }
+    auto &item = review.items[index];
+    if (missed) {
+        item = {1, ShortReviewWait};
+        review.dirty = true;
+    } else if (reviewRound_) {
+        if (roundAssisted_) item.wait = ShortReviewWait;
+        else item = item.stage == 1 ? ReviewItem{2, LongReviewWait} : ReviewItem{};
+    }
+}
+
 void Model::beginPlan() { plan_ = Plan{}; planPending_ = true; }
 bool Model::takePlan(Plan &out) {
     if (!planPending_) return false;
@@ -27,13 +122,14 @@ void Model::round(int64_t now) {
     screen = Screen::Play;
     hasRound_ = true;
     mistakes = filled = 0;
+    roundJudged_ = roundAssisted_ = false;
     hint = false; wrong = lit = -1;
     shakeUntil = litUntil = 0;
     tap_ = {};
     nudgeAt_ = now + 4500;
     dirty = true;
     if (mode == Mode::Listen) {
-        do { target = random() % soundCount; } while (target == lastSound_);
+        target = pickTarget(lastSound_);
         lastSound_ = target;
         choices[0] = target;
         for (int i = 1; i < ListenChoiceCount; ++i) {
@@ -48,7 +144,7 @@ void Model::round(int64_t now) {
         plan_.clip(target);
         return;
     }
-    do { word = random() % wordCount; } while (word == lastWord_);
+    word = pickTarget(lastWord_);
     lastWord_ = word;
     if (mode == Mode::Read) {
         pictures[0] = current().picture;
@@ -165,6 +261,7 @@ void Model::tapReplay(int64_t now) {
     animateTap(TapControl::Replay, 0, now);
 }
 void Model::win(int64_t now, int finalSound) {
+    judgeRound(false);
     beginPlan();
     if (finalSound >= 0) { plan_.clip(finalSound); plan_.gap(100); }
     plan_.clip(chimeClip);
@@ -201,6 +298,7 @@ void Model::answer(int index, int64_t now) {
         beginPlan(); plan_.clip(tileSounds[tray[index]]);
         if (mistakes >= 1) { plan_.gap(550); plan_.clip(tileSounds[current().tiles[filled]]); }
     }
+    judgeRound(true);
     ++mistakes; hint = mistakes >= 2;
     wrong = index; shakeUntil = now + 350; dirty = true;
 }
@@ -267,6 +365,7 @@ void Model::tick(int64_t now, bool speaking) {
     }
     if (speaking || planPending_) nudgeAt_ = now + 4500;
     if (mode == Mode::Build && !speaking && !planPending_ && now >= nudgeAt_) {
+        roundAssisted_ = true;
         beginPlan(); plan_.clip(tileSounds[current().tiles[filled]]);
         lit = filled; litUntil = now + 700; nudgeAt_ = now + 4500; dirty = true;
     }

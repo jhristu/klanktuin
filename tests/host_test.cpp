@@ -60,6 +60,136 @@ int main(int argc,char **argv) {
     m.setMuted(false,12000);assert(m.takePlan(plan)&&plan.count==1);
     m.choose();assert(m.takePlan(plan)&&plan.count==0);
 
+    // Review survives a restart, advances by answered rounds, and decays with clean recall.
+    Model review(42);
+    const auto emptyReview = review.reviewData(Mode::Listen);
+    review.start(Mode::Listen,0);
+    const int missedSound = review.target;
+    const int rightChoice = correctListen(review);
+    const int wrongChoice = rightChoice == 0 ? 1 : 0;
+    review.answer(wrongChoice,100);
+    assert(review.reviewDirty(Mode::Listen));
+    const auto savedReview = review.reviewData(Mode::Listen);
+    review.answer(wrongChoice,200);
+    review.answer(rightChoice,300);
+    assert(review.reviewData(Mode::Listen) == savedReview);
+
+    Model restarted(10);
+    restarted.restoreReview(Mode::Listen,savedReview);
+    assert(!restarted.reviewDirty(Mode::Listen));
+    restarted.start(Mode::Read,0);
+    const auto emptyReadReview = restarted.reviewData(Mode::Read);
+    for (int i=0;i<ReadChoiceCount;++i) {
+        if (restarted.pictures[i]!=restarted.current().picture) {
+            restarted.answer(i,100);
+            break;
+        }
+    }
+    assert(restarted.reviewData(Mode::Read)!=emptyReadReview);
+    assert(!restarted.reviewDirty(Mode::Build));
+    assert(restarted.reviewData(Mode::Listen)==savedReview);
+    restarted.start(Mode::Listen,86400000);
+    assert(restarted.target!=missedSound);
+    assert(restarted.reviewData(Mode::Listen)==savedReview); // An unanswered round and time away do not count.
+
+    const auto answerListen = [&](Model &model) {
+        model.answer(correctListen(model),100);
+        assert(model.screen==Screen::Win);
+    };
+    const auto ordinaryListen = [&](Model &model, int rounds) {
+        for (int i=0;i<rounds;++i) {
+            model.start(Mode::Listen,0);
+            assert(model.target!=missedSound);
+            answerListen(model);
+        }
+    };
+    ordinaryListen(restarted,3);
+    restarted.start(Mode::Listen,0);
+    assert(restarted.target==missedSound);
+    answerListen(restarted);
+
+    Model later(23);
+    later.restoreReview(Mode::Listen,restarted.reviewData(Mode::Listen));
+    ordinaryListen(later,8);
+    later.start(Mode::Listen,0);
+    assert(later.target==missedSound);
+    answerListen(later);
+    for (int i=0;i<2;++i) {
+        later.start(Mode::Listen,0);
+        answerListen(later);
+    }
+    assert(later.reviewData(Mode::Listen)==emptyReview);
+
+    // Two misses close together still get ordinary rounds between their reviews.
+    Model crowded(42);
+    int misses[2];
+    for (int &sound : misses) {
+        crowded.start(Mode::Listen,0);
+        sound=crowded.target;
+        crowded.answer(crowded.choices[0]==sound?1:0,100);
+    }
+    // The second missed round already counts toward the first item's wait.
+    for (int i=0;i<2;++i) {
+        crowded.start(Mode::Listen,0);
+        assert(crowded.target!=misses[0]&&crowded.target!=misses[1]);
+        answerListen(crowded);
+    }
+    crowded.start(Mode::Listen,0);
+    const int firstReview = crowded.target;
+    assert(firstReview==misses[0]||firstReview==misses[1]);
+    answerListen(crowded);
+    for (int i=0;i<2;++i) {
+        crowded.start(Mode::Listen,0);
+        assert(crowded.target!=misses[0]&&crowded.target!=misses[1]);
+        answerListen(crowded);
+    }
+    crowded.start(Mode::Listen,0);
+    assert(crowded.target==(firstReview==misses[0]?misses[1]:misses[0]));
+
+    // Completing a Build review after an automatic tile hint keeps it in short review.
+    Model builder(42);
+    int wrongTile = -1;
+    for (size_t attempt=0;attempt<wordCount&&wrongTile<0;++attempt) {
+        builder.start(Mode::Build,0);
+        for (int i=0;i<builder.current().length;++i) {
+            if (builder.tray[i]!=builder.current().tiles[0]) {
+                wrongTile=i;
+                break;
+            }
+        }
+    }
+    assert(wrongTile>=0);
+    const int missedWord = builder.word;
+    builder.answer(wrongTile,100);
+    const auto finishBuild = [](Model &model, int64_t now) {
+        for (int position=0;position<model.current().length;++position) {
+            int tile=0;
+            while (tile<model.current().length &&
+                   (model.used[tile]||model.tray[tile]!=model.current().tiles[position])) ++tile;
+            assert(tile<model.current().length);
+            model.answer(tile,now++);
+            assert(model.filled==position+1);
+        }
+        assert(model.screen==Screen::Win);
+    };
+    for (int i=0;i<3;++i) {
+        builder.start(Mode::Build,0);
+        assert(builder.word!=missedWord);
+        finishBuild(builder,100);
+    }
+    builder.start(Mode::Build,0);
+    assert(builder.word==missedWord&&builder.takePlan(plan));
+    builder.tick(4500,false);
+    assert(builder.takePlan(plan)&&builder.lit==0);
+    finishBuild(builder,4600);
+    for (int i=0;i<3;++i) {
+        builder.start(Mode::Build,0);
+        assert(builder.word!=missedWord);
+        finishBuild(builder,100);
+    }
+    builder.start(Mode::Build,0);
+    assert(builder.word==missedWord);
+
     // Build every word, including repeated tiles and the single-tile ui/ei words.
     bool swappedSoundVariants = false;
     for(size_t w=0;w<wordCount;++w) {

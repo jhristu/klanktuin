@@ -16,6 +16,7 @@ extern const size_t clipCount;
 extern const Word words[];
 extern const size_t wordCount;
 extern const size_t soundCount;
+extern const uint32_t soundReviewCrc, wordReviewCrc;
 extern const size_t tileCount;
 extern const uint8_t tileSounds[];
 extern const uint8_t tileSpellings[];

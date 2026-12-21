@@ -1,6 +1,7 @@
 #pragma once
 #include "content.h"
 #include <cstdint>
+#include <vector>
 
 namespace kt {
 // Fixed-capacity playback plans contain flash clip IDs and explicit silent gaps.
@@ -46,7 +47,7 @@ public:
     int64_t shakeUntil = 0, litUntil = 0;
     int64_t winStarted = 0;
 
-    explicit Model(uint32_t seed = 1) : rng_(seed ? seed : 1) {}
+    explicit Model(uint32_t seed = 1);
     void start(Mode m, int64_t now);
     void choose();
     void menu();
@@ -72,8 +73,23 @@ public:
     bool takePlan(Plan &out);
     const Word &current() const { return words[word]; }
     bool matchesNextTile(int index) const;
+    std::vector<uint8_t> reviewData(Mode m) const;
+    void restoreReview(Mode m, const std::vector<uint8_t> &data);
+    bool reviewDirty(Mode m) const { return review_[int(m)].dirty; }
+    void markReviewSaved(Mode m) { review_[int(m)].dirty = false; }
 
 private:
+    struct ReviewItem {
+        uint8_t stage = 0;  // 0: ordinary play, 1: short review, 2: longer review
+        uint8_t wait = 0;   // other answered rounds before review is due
+    };
+    struct ModeReview {
+        std::vector<ReviewItem> items;
+        uint8_t gap = 0;   // ordinary answered rounds before another review
+        bool dirty = false;
+    };
+    ModeReview review_[3];
+    bool reviewRound_ = false, roundJudged_ = false, roundAssisted_ = false;
     uint32_t rng_;
     int lastWord_ = -1, lastSound_ = -1;
     int64_t nudgeAt_ = 0, winAfter_ = 0;
@@ -85,6 +101,8 @@ private:
     Plan plan_;
     TapAnimation tap_;
     uint32_t random();
+    int pickTarget(int previous);
+    void judgeRound(bool missed);
     void round(int64_t now);
     void continueRound(int64_t now);
     void beginPlan();

@@ -125,6 +125,42 @@ void saveSettings(const Settings &s,const SessionTiming &timing) {
     if(err!=ESP_OK)ESP_LOGE(Tag,"settings save: %s",esp_err_to_name(err));
     nvs_close(h);
 }
+constexpr const char *ReviewKeys[]={"review_l1","review_r1","review_b1"};
+constexpr Mode ReviewModes[]={Mode::Listen,Mode::Read,Mode::Build};
+void loadReview(Model &model) {
+    nvs_handle_t h;
+    if(nvs_open("klanktuin",NVS_READONLY,&h)!=ESP_OK)return;
+    for (Mode mode : ReviewModes) {
+        auto data=model.reviewData(mode);
+        size_t size=data.size();
+        if(nvs_get_blob(h,ReviewKeys[int(mode)],data.data(),&size)==ESP_OK&&size==data.size())
+            model.restoreReview(mode,data);
+    }
+    nvs_close(h);
+}
+bool reviewNeedsSave(const Model &model) {
+    return model.reviewDirty(Mode::Listen)||model.reviewDirty(Mode::Read)||model.reviewDirty(Mode::Build);
+}
+void saveReview(Model &model) {
+    if(!reviewNeedsSave(model))return;
+    nvs_handle_t h;
+    auto err=nvs_open("klanktuin",NVS_READWRITE,&h);
+    if(err==ESP_OK) {
+        for (Mode mode : ReviewModes) {
+            if(!model.reviewDirty(mode))continue;
+            const auto data=model.reviewData(mode);
+            err=nvs_set_blob(h,ReviewKeys[int(mode)],data.data(),data.size());
+            if(err!=ESP_OK)break;
+        }
+        if(err==ESP_OK)err=nvs_commit(h);
+        nvs_close(h);
+    }
+    if(err==ESP_OK) {
+        for (Mode mode : ReviewModes) model.markReviewSaved(mode);
+    } else {
+        ESP_LOGE(Tag,"practice review save: %s",esp_err_to_name(err));
+    }
+}
 uint32_t loadMazeBest() {
     nvs_handle_t h;
     uint32_t best=0;
@@ -186,6 +222,7 @@ void sleepDevice(Model &m,Display &display) {
     speech::submit(Plan{});
     const int64_t deadline=nowMs()+1000;
     while(speech::busy()&&nowMs()<deadline)vTaskDelay(pdMS_TO_TICKS(10));
+    saveReview(m);
     speech::sleep(true);
     inputPaused=true;
     while(!inputIdle.load())vTaskDelay(pdMS_TO_TICKS(5));
@@ -235,6 +272,7 @@ void appTask(void *) {
     Settings settings;
     Model model(esp_random());
     loadSettings(settings,model.timing);
+    loadReview(model);
     wc::Gfx gfx;
     Display display;
     if(!gfx.init()||!display.init()) {ESP_LOGE(Tag,"display allocation failed");vTaskDelete(nullptr);return;}
@@ -257,6 +295,7 @@ void appTask(void *) {
         ESP_LOGE(Tag,"input task failed");vTaskDelete(nullptr);return;
     }
     int64_t activity=nowMs(),lastFrame=0,saveAt=0;
+    int64_t nextReviewSave=0;
     int64_t lastLoop=activity,screenChangedAt=0,lastGameFrame=0;
     int64_t nextBatteryRead=0,nextPowerRead=0;
     int batteryPercent=-1;
@@ -294,6 +333,11 @@ void appTask(void *) {
         if(model.screen!=Screen::Menu)nextBatteryRead=nextPowerRead=0;
         if(received&&event.beganAt&&event.beganAt<screenChangedAt)received=false;
         if(saveAt&&now>=saveAt&&!speech::busy()){saveSettings(settings,model.timing);saveAt=0;}
+        if(now>=nextReviewSave&&reviewNeedsSave(model)&&!speech::busy()) {
+            saveReview(model);
+            nextReviewSave=now+5000;
+        }
+
         if(model.screen==Screen::BreakIntro) {
             const bool sleep=received&&event.type==EventType::Sleep;
             const bool leave=received&&(event.type==EventType::Back||event.type==EventType::Cycle);
