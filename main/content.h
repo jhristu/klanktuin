@@ -39,6 +39,7 @@ extern const uint16_t raceGoClip;
 extern const uint16_t raceLapClip;
 extern const uint16_t raceFinalLapClip;
 extern const uint16_t raceFinishClip;
+extern const uint16_t raceSkidClip;
 extern const uint16_t penaltyGoalClip;
 // Music lives in the "music" data partition, above the bootloader's 16 MiB window.
 extern const Clip musicClips[];

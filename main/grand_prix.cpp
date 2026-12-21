@@ -1,7 +1,8 @@
-// Road projection, race structure and car artwork adapted from
+// Road projection and race structure adapted from
 // PartiallyFrozen/tilt-a-tron (games/racer/racer.c and tools/make_sprites.py).
 // Distributed under LICENSE.upstream.
 #include "grand_prix.h"
+#include "pixel_ui.h"
 #include "content.h"
 #include <algorithm>
 #include <cmath>
@@ -17,16 +18,30 @@ constexpr int CX = Gfx::CX, Horizon = 190;
 constexpr float Segment = 200, RoadHalf = 2200, CameraHeight = 1000, Depth = 0.84f;
 constexpr float PlayerZ = CameraHeight * Depth;
 constexpr float MaxSpeed = 8800;
+constexpr float SpinTime = 0.8f, BoostTime = 1.5f;
+enum class Surface { Turbo, Oil };
+struct RoadMark { int start, length; float lane; Surface surface; };
+constexpr RoadMark Marks[] = {
+    {164, 10, 0, Surface::Turbo}, {270, 7, -0.55f, Surface::Oil},
+    {365, 10, 0.55f, Surface::Turbo}, {465, 7, 0, Surface::Oil},
+    {555, 10, -0.55f, Surface::Turbo}
+};
+constexpr float LaneLimit = 1.32f, CarHalfWidth = 0.15f;
+constexpr float ShoulderEdge = 1.19f;
 constexpr int DrawDistance = 84;
-constexpr auto Ink = rgb(15, 23, 36), White = rgb(250, 248, 229);
-constexpr auto Gold = rgb(255, 219, 115), Mint = rgb(135, 250, 176), Red = rgb(255, 95, 78);
-constexpr auto Grass = rgb(34, 113, 62), LightGrass = rgb(39, 124, 66);
-constexpr auto Sand = rgb(184, 116, 68), LightSand = rgb(196, 128, 74);
-constexpr auto Scree = rgb(85, 110, 111), LightScree = rgb(94, 122, 120);
-constexpr Color Bodies[] = {rgb(53, 134, 249), rgb(252, 193, 47), rgb(73, 198, 104),
-                            rgb(186, 98, 232), rgb(248, 133, 52), rgb(233, 48, 47)};
-constexpr Color Shades[] = {rgb(29, 73, 155), rgb(152, 100, 26), rgb(28, 115, 59),
-                            rgb(111, 54, 153), rgb(160, 74, 30), rgb(140, 25, 30)};
+constexpr auto Ink = seaside::ink, White = seaside::cream;
+constexpr auto Steel = rgb(65, 81, 92), Smoke = rgb(156, 181, 185);
+constexpr auto Gold = seaside::sun, Mint = seaside::glass, Red = seaside::coral;
+
+struct Ramp { Color shade, base, light; };
+constexpr Ramp Liveries[] = {
+    {rgb(32, 63, 130), rgb(47, 105, 207), rgb(127, 197, 250)},
+    {rgb(143, 79, 32), rgb(232, 158, 47), rgb(255, 224, 120)},
+    {rgb(30, 94, 79), rgb(59, 169, 116), rgb(146, 232, 156)},
+    {rgb(83, 55, 125), rgb(154, 98, 199), rgb(218, 172, 245)},
+    {rgb(141, 65, 36), rgb(227, 119, 62), rgb(255, 188, 120)},
+    {rgb(125, 35, 50), rgb(219, 58, 60), rgb(255, 126, 95)},
+};
 
 uint32_t nextRandom(uint32_t &seed) {
     seed ^= seed << 13;
@@ -46,204 +61,530 @@ bool overlap(float offset, float velocity, float reach, float &enter, float &lea
 }
 
 void span(Gfx &g, int y, float from, float to, Color color) {
+    if (to <= 0 || from >= Gfx::W) return;
     const int left = int(std::lround(from)), right = int(std::lround(to));
     if (left < right) g.hline(left, y, right - left, color);
 }
 
-void car(Gfx &g, float x, float bottom, float width, int livery, float lean) {
-    constexpr char Sprite[][33] = {
-        "...WWWWWWWWWWWWWWWWWWWWWWWWWW...",
-        "...WNNNNNNNNNNNNNNNNNNNNNNNNW...",
-        "...WNBBBBBBBBBBBBBBBBBBBBBBNW...",
-        "...WWWWWWWWWWWWWWWWWWWWWWWWWW...",
-        "...W...........HHH..........W...",
-        "...W..........HhhhH.........W...",
-        "TTTTTT........BHHHB.......TTTTTT",
-        "TtTTTTT......BBBBBBB.....TTTTTtT",
-        "TtTTTTTGGG.BBBBbbBBBB.GGGTTTTTtT",
-        "TtTTTTTGGBBBBbbbbbbBBBBGGTTTTTtT",
-        "TtTTTTT.BBBBbbKKKKbbBBBB.TTTTTtT",
-        "TtTTTTT.BBBbbKRRRRKbbBBB.TTTTTtT",
-        "TtTTTTT..GGGGKKKKKKGGGG..TTTTTtT",
-        "TtTTTTT...GGGGGGGGGGG...TTTTTtT.",
-        "TTTTTT.....GGG....GGG.....TTTTTT",
-        ".TTTT......................TTTT.",
-    };
-    if (width < 5) {
-        g.fillRect(int(x) - 1, int(bottom) - 2, 3, 2, Bodies[livery]);
+void roadEdges(Gfx &g, int y, float x, float outer, float inner, Color color) {
+    span(g, y, x - outer, x - inner, color);
+    span(g, y, x + inner, x + outer, color);
+}
+
+void drawMark(Gfx &g, int y, float x, float w, Surface surface, float t) {
+    if (surface == Surface::Turbo) {
+        span(g, y, x-w, x+w, rgb(255, 171, 13));
+        span(g, y, x-w*0.91f, x+w*0.91f, rgb(255, 232, 46));
+        // Three forward chevrons, evaluated in road space.
+        const float row = (1-t)*3;
+        const float edge = (row-int(row))*1.6f;
+        roadEdges(g, y, x, w*std::min(0.82f, edge), w*std::max(0.0f, edge-0.65f), Ink);
+    } else {
+        const float v = 2*t-1;
+        const float r = w*std::sqrt(std::max(0.0f, 1-v*v));
+        x += w*(t < 0.32f ? -0.14f : t > 0.69f ? 0.12f : 0);
+        span(g, y, x-r, x+r, rgb(12, 12, 26));
+        span(g, y, x-r*0.82f, x+r*0.78f, rgb(39, 28, 64));
+        if (t > 0.48f && t < 0.85f)
+            span(g, y, x-r*0.78f, x-r*0.48f, rgb(132, 182, 232));
+        if (t > 0.18f && t < 0.36f)
+            span(g, y, x+r*0.18f, x+r*0.68f, rgb(187, 109, 207));
+    }
+}
+
+struct Point { int x, y; };
+
+// Fill a projected face with one whole-pixel span per row.
+template <std::size_t N>
+void fillFace(Gfx &g, const Point (&screen)[N], Color color) {
+    int top = Gfx::H, bottom = 0;
+    for (const auto &point : screen) {
+        top = std::min(top, point.y);
+        bottom = std::max(bottom, point.y);
+    }
+    for (int row = std::max(0, top); row < std::min(Gfx::H, bottom); ++row) {
+        int left = Gfx::W, right = 0;
+        for (std::size_t i = 0; i < N; ++i) {
+            auto a = screen[i], b = screen[(i + 1) % N];
+            if (a.y > b.y) std::swap(a, b);
+            if (row < a.y || row >= b.y) continue;
+            const int edge = a.x + (row - a.y) * (b.x - a.x) / (b.y - a.y);
+            left = std::min(left, edge);
+            right = std::max(right, edge);
+        }
+        if (left < right) g.hline(left, row, right - left, color);
+    }
+}
+
+struct Shape {
+    Gfx &g;
+    float x, y, scale;
+
+    template <std::size_t N>
+    void face(const Point (&points)[N], Color color) const {
+        Point screen[N];
+        for (std::size_t i = 0; i < N; ++i) {
+            const auto [u, v] = points[i];
+            screen[i] = {int(std::lround(x + u * scale)), int(std::lround(y + v * scale))};
+        }
+        fillFace(g, screen, color);
+    }
+
+    void box(int left, int top, int right, int bottom, Color color) const {
+        const int x0 = int(std::lround(x + left * scale)), x1 = int(std::lround(x + right * scale));
+        const int y0 = int(std::lround(y + top * scale)), y1 = int(std::lround(y + bottom * scale));
+        g.fillRect(x0, y0, x1 - x0, y1 - y0, color);
+    }
+};
+
+struct CarPoint { int x, y, depth = 0; };
+
+struct CarView {
+    Shape shape;
+    float sine, cosine;
+
+    template <std::size_t N>
+    void face(const CarPoint (&points)[N], Color color, int plane = 0) const {
+        Point screen[N];
+        for (std::size_t i = 0; i < N; ++i) {
+            const auto [u, v, offset] = points[i];
+            const int depth = plane + offset;
+            // v already includes the chase camera's pitch at zero yaw. Apply
+            // just the change in depth caused by rotating around the vertical axis.
+            const float rotatedX = u * cosine + depth * sine;
+            const float depthChange = depth * (cosine - 1) - u * sine;
+            screen[i] = {int(std::lround(shape.x + rotatedX * shape.scale)),
+                         int(std::lround(shape.y + (v - 0.32f * depthChange) * shape.scale))};
+        }
+        fillFace(shape.g, screen, color);
+    }
+
+    void box(int left, int top, int right, int bottom, Color color, int plane = 0) const {
+        if (sine == 0 && cosine > 0) {
+            shape.box(left, top, right, bottom, color);
+        } else {
+            face({{left,top}, {right,top}, {right,bottom}, {left,bottom}}, color, plane);
+        }
+    }
+};
+
+void car(Gfx &g, float x, float bottom, float width, int livery, float yaw = 0,
+         float wing = 0, bool spinning = false) {
+    if (x + width < 0 || x - width >= Gfx::W || bottom - width * 0.63f >= Gfx::H) return;
+    const auto &paint = Liveries[livery];
+    if (width < 14) {
+        g.fillRect(int(x - width / 2), int(bottom - width / 3), int(width), 2, paint.light);
+        g.fillRect(int(x - width / 2), int(bottom - width / 3) + 2, int(width), 2, Ink);
         return;
     }
-    const float unit = width / 32.0f;
-    if (x + width < 0 || x - width >= Gfx::W || bottom - 16 * unit >= Gfx::H) return;
-    for (int row = 0; row < 16; ++row) {
-        const int y = int(bottom - (16 - row) * unit);
-        const int height = int(bottom - (15 - row) * unit) - y;
-        if (!height) continue;
-        for (int col = 0; col < 32;) {
-            const int start = col;
-            const char pixel = Sprite[row][col++];
-            while (col < 32 && Sprite[row][col] == pixel) ++col;
-            Color color;
-            switch (pixel) {
-            case 'B': color = Bodies[livery]; break;
-            case 'b': color = Shades[livery]; break;
-            case 'W': color = Ink; break;
-            case 'N': case 'h': color = White; break;
-            case 'H': color = Gold; break;
-            case 'T': color = rgb(18, 19, 23); break;
-            case 't': color = rgb(66, 68, 75); break;
-            case 'G': color = rgb(118, 124, 135); break;
-            case 'K': color = wc::colors::black; break;
-            case 'R': color = Red; break;
-            default: continue;
-            }
-            const float shift = pixel == 'T' || pixel == 't' ? 0 : lean * (16 - row) * unit * 0.1f;
-            const int left = int(x + shift + (start - 16) * unit);
-            const int right = int(x + shift + (col - 16) * unit);
-            g.fillRect(left, y, right - left, height, color);
+    const float sine = std::sin(yaw), cosine = std::cos(yaw);
+    // Pivot a spin about the cockpit instead of swinging the nose around the rear axle.
+    if (spinning) {
+        x -= width * 0.44f * sine;
+        bottom -= width * 0.14f * (1-cosine);
+    }
+    const CarView shape{{g, x, bottom, width / 64}, sine, cosine};
+    const int side = sine < 0 ? -1 : 1;
+    constexpr int RearAxle = 4, Engine = 16, Cockpit = 28, FrontAxle = 56;
+    shape.face({{-34,-2}, {-26,-7,16}, {24,-7,16}, {36,-2}, {29,2}, {-28,2}}, rgb(31, 35, 44));
+    shape.box(-24, -26, 24, -23, Steel, FrontAxle);
+    for (int wheel : {-24, 24}) {
+        shape.face({{wheel-4,-28}, {wheel-2,-30}, {wheel+2,-30}, {wheel+4,-27},
+                    {wheel+4,-20}, {wheel+2,-18}, {wheel-2,-18}, {wheel-4,-21}}, Ink, FrontAxle);
+        shape.box(wheel - 2, -27, wheel + 2, -22, Steel, FrontAxle);
+    }
+    if (yaw != 0) {
+        // The side wall has no visible width in the straight-on view.
+        const int edge = side * 18;
+        shape.face({{edge,-17,8}, {edge,-23,41}, {edge,-20,47},
+                    {edge,-14,38}, {edge,-9,10}}, side < 0 ? paint.base : paint.shade);
+        shape.face({{edge,-17,8}, {edge,-23,41}, {edge,-20,47}, {edge,-15,14}}, paint.light);
+    }
+    for (int t : {-32, 17}) {
+        if (yaw != 0) {
+            const int edge = t + (side > 0 ? 15 : 0);
+            shape.face({{edge,-17}, {edge,-23,18}, {edge,-21,23}, {edge,-11,23},
+                        {edge,-6,16}, {edge,-3}}, rgb(38, 45, 54), RearAxle);
+        }
+        shape.face({{t,-17}, {t+3,-21}, {t+13,-21}, {t+15,-17},
+                    {t+15,-3}, {t+12,0}, {t+2,0}, {t,-3}}, Ink, RearAxle);
+        shape.box(t + 2, -17, t + 5, -4, rgb(60, 66, 77), RearAxle);
+        shape.box(t + 5, -19, t + 12, -16, Steel, RearAxle);
+        shape.box(t + 10, -15, t + 12, -4, rgb(38, 45, 54), RearAxle);
+    }
+    shape.face({{-26,-23}, {-15,-20}, {15,-20}, {26,-23}, {24,-14}, {-24,-14}}, Steel, RearAxle);
+    shape.face({{-19,-12,RearAxle}, {-16,-21,Engine}, {-8,-24,Engine}, {-5,-30,Cockpit}, {5,-30,Cockpit},
+                {8,-24,Engine}, {16,-21,Engine}, {19,-12,RearAxle}, {13,-4}, {-13,-4}}, paint.base);
+    shape.face({{-19,-12,RearAxle}, {-16,-21,Engine}, {-6,-23,Engine}, {-10,-14,RearAxle}}, paint.light);
+    shape.face({{8,-24,Engine}, {16,-21,Engine}, {19,-12,RearAxle}, {12,-7}, {10,-16,RearAxle}}, paint.shade);
+    shape.face({{-7,-25}, {-6,-35}, {-3,-39}, {3,-39}, {7,-35}, {8,-25}}, Ink, Cockpit);
+    shape.face({{-5,-35}, {-3,-38}, {3,-38}, {5,-35}}, paint.light, Cockpit);
+    shape.box(-5, -35, 4, -33, Smoke, Cockpit);
+    // Repaint the nose in front of the cockpit on the reverse half of a spin.
+    if (cosine < 0) {
+        shape.face({{-13,-21,16}, {-6,-31,56}, {6,-31,56}, {13,-21,16},
+                    {8,-15,16}, {-8,-15,16}}, paint.base);
+        shape.face({{-5,-26,20}, {5,-26,20}, {3,-30,56}, {-3,-30,56}}, White);
+        for (int wheel : {-24, 24}) {
+            shape.box(wheel-6,-32,wheel+6,-18,Ink,FrontAxle);
+            shape.box(wheel-4,-30,wheel+4,-28,Steel,FrontAxle);
+        }
+        shape.box(-30,-25,30,-20,paint.shade,FrontAxle);
+        shape.box(-29,-25,29,-23,paint.light,FrontAxle);
+        return;
+    }
+    // Fold the wing down to a single bright edge under boost.
+    const int lift = int(std::lround(wing*4));
+    shape.box(-22, -21, -19, -16, Steel);
+    shape.box(19, -21, 22, -16, Ink);
+    if (yaw != 0) {
+        const int tip = side * 26;
+        const int farTip = side * 23;
+        shape.face({{tip,-21+lift}, {farTip,-24+lift,13}, {farTip,-20,13}, {tip,-17}}, paint.base);
+    }
+    shape.face({{-26,-21+lift}, {-23,-24+lift,13}, {23,-24+lift,13}, {26,-21+lift}}, paint.light);
+    shape.box(-26, -21+lift, 26, -17, paint.shade);
+    if (lift < 2) {
+        shape.box(-20, -20+lift, 20, -18, paint.base);
+        for (int xMark : {-15, 8}) shape.box(xMark, -20+lift, xMark + 7, -18, White);
+    } else shape.box(-26, -18, 26, -16, Gold);
+    shape.face({{-18,-10}, {-13,-14}, {13,-14}, {18,-10}, {14,-5}, {-14,-5}}, Ink);
+    shape.box(-12, -12, 12, -10, Steel);
+    shape.box(-4, -10, 4, -7, Red);
+    shape.box(-2, -10, 2, -9, White);
+    for (int xFin : {-9, -4, 3, 8}) shape.box(xFin, -6, xFin + 1, -3, Steel);
+}
+
+int wrap(int x, int period) { return (x % period + period) % period; }
+
+struct Ridge {
+    int step;
+    int heights[16];
+    Ramp rock;
+    Color cap, capShade;
+    int snowline, seam;
+};
+
+// The slope of each profile segment determines which facet sees the key.
+// All seams and canopy cuts are in layer coordinates, so they scroll with the rock.
+void ridge(Gfx &g, const Ridge &layer, int scroll) {
+    for (int x = 0; x < Gfx::W; x += 2) {
+        const int u = wrap(x + scroll, layer.step * 16);
+        const int index = u / layer.step, t = u % layer.step;
+        const int a = layer.heights[index], b = layer.heights[(index + 1) % 16];
+        const int h = a + (b - a) * t / layer.step;
+        const int top = Horizon - h;
+        const bool lit = b > a, flat = std::abs(b - a) < 6;
+        g.fillRect(x, top, 2, h, flat ? layer.rock.base : lit ? layer.rock.light : layer.rock.shade);
+        if (layer.snowline) {
+            const int cut = layer.snowline + (u / 4 % 7) + t / 4;
+            g.fillRect(x, top, 2, h - cut, lit ? layer.cap : layer.capShade);
+        } else if (layer.seam && h > layer.seam) {
+            const int seam = Horizon - layer.seam + (u / 24) % 3;
+            g.fillRect(x, seam, 2, 3, lit ? layer.cap : layer.capShade);
+            if (top < seam - 17)
+                g.fillRect(x, seam - 17, 2, 2, lit ? layer.cap : layer.capShade);
+        } else if (!layer.seam) {
+            const int crown = (u / 3 % 5 + index) % 5;
+            g.fillRect(x, top - crown, 2, crown + 3, lit ? layer.cap : layer.capShade);
         }
     }
 }
 
-void sky(Gfx &g, const Color (&bands)[6], Color ground) {
-    for (int band = 0; band < 6; ++band) {
-        const int y = band * Horizon / 6;
-        g.fillRect(0, y, Gfx::W, (band + 1) * Horizon / 6 - y, bands[band]);
+struct Scenery {
+    Color sky[8], cloud, cloudShade, disc, discShade;
+    int discX, discY, discRadius;
+    Ridge far, mid;
+    Ramp ground;
+    Color shoulder, haze, shadow, asphalt, rubber;
+};
+
+constexpr Scenery Pine{
+    {rgb(29,72,97), rgb(42,95,116), rgb(60,120,133), rgb(82,146,150),
+     rgb(112,170,163), rgb(144,190,173), rgb(181,205,177), rgb(217,215,179)},
+    rgb(231,227,195), rgb(161,193,177), rgb(255,224,151), rgb(245,191,129), 137, 111, 33,
+    {36, {55,74,92,79,61,72,102,87,73,56,62,81,69,106,82,63},
+     {rgb(91,136,137), rgb(112,151,145), rgb(138,171,153)}, rgb(153,181,160), rgb(103,147,143), 0, 44},
+    {29, {27,41,53,43,35,22,32,49,42,30,24,46,57,38,33,23},
+     {rgb(30,78,79), rgb(44,100,94), rgb(56,116,100)}, rgb(69,130,105), rgb(36,91,85), 0, 0},
+    {rgb(52,97,73), rgb(69,122,79), rgb(104,145,86)}, rgb(151,152,105),
+    rgb(91,115,111), rgb(32,75,64), rgb(62,72,81), rgb(52,63,73)
+};
+constexpr Scenery Canyon{
+    {rgb(67,49,91), rgb(94,56,101), rgb(128,67,108), rgb(165,80,109),
+     rgb(199,99,110), rgb(226,129,114), rgb(242,157,120), rgb(248,188,135)},
+    rgb(255,193,145), rgb(213,125,120), rgb(255,228,158), rgb(255,190,118), 317, 108, 40,
+    {39, {44,90,92,86,54,30,48,75,76,45,38,59,103,103,91,52},
+     {rgb(144,79,98), rgb(169,91,104), rgb(190,104,108)}, rgb(220,135,118), rgb(176,96,109), 0, 40},
+    {30, {25,24,53,54,54,35,18,31,42,43,27,19,23,58,56,33},
+     {rgb(111,59,72), rgb(143,72,74), rgb(175,88,77)}, rgb(209,120,89), rgb(160,82,79), 0, 21},
+    {rgb(142,78,65), rgb(171,96,69), rgb(203,129,82)}, rgb(218,144,99),
+    rgb(149,100,99), rgb(110,62,59), rgb(79,66,77), rgb(70,58,68)
+};
+constexpr Scenery Alpine{
+    {rgb(28,53,96), rgb(42,75,122), rgb(59,101,146), rgb(78,128,165),
+     rgb(104,152,182), rgb(134,177,197), rgb(164,199,210), rgb(191,216,218)},
+    rgb(221,232,224), rgb(178,207,218), rgb(239,244,218), rgb(190,217,220), 325, 92, 22,
+    {33, {65,80,114,86,67,92,128,78,64,100,117,91,69,82,110,84},
+     {rgb(77,102,145), rgb(102,132,161), rgb(127,160,184)}, rgb(236,241,222), rgb(168,200,215), 68, 0},
+    {31, {29,48,55,33,26,38,53,66,40,28,44,55,31,21,36,43},
+     {rgb(46,66,94), rgb(60,88,111), rgb(82,111,131)}, rgb(169,201,204), rgb(113,148,174), 38, 0},
+    {rgb(69,91,105), rgb(97,123,136), rgb(151,184,184)}, rgb(180,198,195),
+    rgb(106,133,147), rgb(48,68,88), rgb(59,73,91), rgb(53,66,82)
+};
+
+void landscape(Gfx &g, const Scenery &art, float scenery) {
+    constexpr int Ends[] = {28, 53, 73, 97, 116, 137, 158, Horizon};
+    int top = 0;
+    for (std::size_t i = 0; i < std::size(Ends); ++i) {
+        g.fillRect(0, top, Gfx::W, Ends[i] - top, art.sky[i]);
+        top = Ends[i];
     }
-    g.fillRect(0, Horizon, Gfx::W, Gfx::H - Horizon, ground);
+    // The disk and cloud ribbons stay in the far sky plane as the chase camera turns.
+    const int disc = wrap(art.discX + 95 - int(scenery * 0.12f), 650) - 95;
+    const int r = art.discRadius;
+    for (int y = -r; y < r; y += 2) {
+        const int half = int(std::sqrt(float(r * r - y * y)));
+        g.fillRect(disc - half, art.discY + y, half * 2, 2, y < r / 3 ? art.disc : art.discShade);
+    }
+    for (int i = 0; i < 5; ++i) {
+        const int x = wrap(102 + i * 139 + i * i * 9 - int(scenery * 0.22f), 663) - 103;
+        const int y = 78 + (i * 43) % 65;
+        const int width = 46 + (i * 17) % 57;
+        const Shape cloud{g, float(x), float(y), width / 64.0f};
+        cloud.face({{0,3}, {12,0}, {19,-4}, {33,-4}, {41,-8}, {50,-8},
+                    {63,1}, {73,2}, {63,5}, {11,5}}, art.cloudShade);
+        cloud.face({{8,2}, {19,-4}, {33,-4}, {41,-8}, {50,-8}, {59,-1}, {46,2}}, art.cloud);
+    }
+    ridge(g, art.far, int(scenery * 0.36f));
+    ridge(g, art.mid, int(scenery * 0.73f));
 }
 
-void forest(Gfx &g, float scenery) {
-    constexpr Color Sky[] = {rgb(26, 64, 144), rgb(35, 83, 163), rgb(53, 106, 183),
-                             rgb(81, 135, 201), rgb(116, 163, 216), rgb(159, 192, 230)};
-    sky(g, Sky, Grass);
-    const int sun = 331 - int(scenery * 0.27f) % 93;
-    g.fillCircle(sun, 110, 30, rgb(236, 199, 110));
-    g.fillCircle(sun, 110, 25, rgb(255, 232, 157));
-    for (int i = 0; i < 4; ++i) {
-        const int x = (int(560 + i * 143 - scenery * 0.4f) % 560 + 560) % 560 - 42;
-        const int y = 81 + i % 3 * 18;
-        g.fillRect(x, y, 56, 4, White);
-        g.fillRect(x + 13, y - 4, 28, 5, White);
-        g.fillRect(x + 20, y - 7, 12, 4, White);
-    }
-    for (int x = 0; x < Gfx::W; x += 3) {
-        const float far = x + scenery * 0.52f, near = x + scenery;
-        const int ridge = 32 + int(13 * std::sin(far * 0.024f) + 10 * std::sin(far * 0.048f));
-        const int foothill = 15 + int(8 * std::sin(near * 0.037f + 2));
-        g.fillRect(x, Horizon - ridge, 3, ridge, rgb(90, 118, 160));
-        g.fillRect(x, Horizon - foothill, 3, foothill, rgb(47, 74, 106));
-    }
-}
-
-void desert(Gfx &g, float scenery) {
-    constexpr Color Sky[] = {rgb(92, 48, 101), rgb(129, 60, 106), rgb(167, 76, 107),
-                             rgb(203, 100, 103), rgb(233, 137, 108), rgb(249, 176, 120)};
-    sky(g, Sky, Sand);
-    const int sun = 324 - int(scenery * 0.19f) % 80;
-    g.fillCircle(sun, 132, 32, rgb(255, 195, 115));
-    g.fillCircle(sun, 132, 27, rgb(255, 224, 153));
-    for (int x = 0; x < Gfx::W; x += 2) {
-        const int far = x + int(scenery * 0.42f);
-        const int near = x + int(scenery * 0.78f);
-        const int ridge = 12 + std::clamp(110 - std::abs((far % 264 + 264) % 264 - 132), 0, 38);
-        const int mesa = std::clamp(101 - std::abs((near % 296 + 296) % 296 - 78) * 2, 0, 34);
-        g.fillRect(x, Horizon - ridge, 2, ridge, rgb(164, 83, 88));
-        if (mesa > 0) {
-            g.fillRect(x, Horizon - mesa, 2, mesa, rgb(128, 63, 66));
-            if (mesa > 12) g.fillRect(x, Horizon - mesa + 7, 2, 3, rgb(203, 111, 81));
-        }
-    }
-}
-
-void mountains(Gfx &g, float scenery) {
-    constexpr Color Sky[] = {rgb(34, 56, 109), rgb(47, 76, 129), rgb(62, 101, 151),
-                             rgb(88, 132, 173), rgb(120, 166, 192), rgb(156, 196, 209)};
-    sky(g, Sky, Scree);
-    for (int x = 0; x < Gfx::W; x += 2) {
-        const int far = x + int(scenery * 0.36f);
-        const int near = x + int(scenery * 0.68f);
-        const int face = (far % 216 + 216) % 216 - 96;
-        const int peak = std::max(0, 106 - (face < 0 ? -face * 5 / 4 : face));
-        const int snowline = 63 + (std::abs(face) % 14) / 2;
-        const int ridge = 14 + std::max(0, 42 - std::abs((near % 148 + 148) % 148 - 74));
-        g.fillRect(x, Horizon - peak, 2, peak, face < 0 ? rgb(110, 142, 167) : rgb(76, 99, 138));
-        if (peak > snowline)
-            g.fillRect(x, Horizon - peak, 2, peak - snowline, face < 0 ? White : rgb(178, 204, 219));
-        g.fillRect(x, Horizon - ridge, 2, ridge, rgb(57, 79, 105));
-    }
-}
-
-void tree(Gfx &g, int x, int bottom, int h) {
-    if (h < 4) return;
-    g.fillRect(x - h / 14, bottom - h / 4, std::max(1, h / 7), h / 4, rgb(97, 63, 38));
+void tree(const Shape &s, int variant) {
+    constexpr Ramp Needles{rgb(21,62,62), rgb(38,100,77), rgb(78,137,88)};
+    s.box(-2, -13, 4, 0, rgb(89, 72, 53));
     for (int tier = 2; tier >= 0; --tier) {
-        const int top = bottom - h + tier * h / 5;
-        for (int row = 0; row < h / 2; ++row) {
-            const int half = row * (4 + tier) / 10;
-            g.hline(x - half, top + row, half * 2 + 1, rgb(21, 86, 47));
-            g.hline(x - half, top + row, half + 1, rgb(70, 153, 77));
-        }
+        const int y = -64 + tier * 13, w = 12 + tier * 4 + variant;
+        const int tip = (tier % 2 == 0 ? variant : -variant);
+        s.face({{tip,y}, {w,y+26}, {w-4,y+29}, {-5,y+26}, {-w,y+30}, {-w+3,y+22}}, Needles.shade);
+        s.face({{tip,y}, {3,y+22}, {-w,y+30}, {-w+3,y+22}}, Needles.base);
+        s.face({{tip,y+4}, {-2,y+19}, {-w+5,y+24}}, Needles.light);
     }
 }
 
-void cactus(Gfx &g, int x, int bottom, int h) {
-    if (h < 4) return;
-    constexpr auto Shade = rgb(43, 82, 57), Light = rgb(102, 143, 74);
-    const int stem = std::max(1, h / 6), arm = std::max(1, h / 8);
-    g.fillRect(x - h / 3, bottom - h * 2 / 3, arm, h / 3, Shade);
-    g.fillRect(x - h / 3, bottom - h / 3, h / 3, arm, Shade);
-    g.fillRect(x + h / 4, bottom - h * 4 / 5, arm, h / 3, Shade);
-    g.fillRect(x, bottom - h * 4 / 5 + h / 3, h / 4 + arm, arm, Shade);
-    g.fillRect(x - stem / 2, bottom - h, stem, h, Light);
-    g.fillRect(x - stem / 2 + stem / 2, bottom - h + 1, stem - stem / 2, h - 1, Shade);
+constexpr Ramp CactusRibs{rgb(40,76,67), rgb(66,115,83), rgb(119,147,94)};
+
+void cactusStem(const Shape &s, int x, int top, int half, int bottom) {
+    s.face({{x-half,top+4}, {x-half+3,top}, {x+half-3,top}, {x+half,top+4},
+            {x+half,bottom}, {x-half,bottom}}, CactusRibs.base);
+    s.box(x - half + 1, top + 5, x - half + 3, bottom - 2, CactusRibs.light);
+    s.box(x + half - 3, top + 5, x + half, bottom, CactusRibs.shade);
 }
 
-void boulder(Gfx &g, int x, int bottom, int h) {
-    if (h < 4) return;
-    h /= 2;
-    for (int row = 0; row < h; ++row) {
-        const int left = x - h / 3 - row / 2, right = x + h / 3 + row;
-        const int edge = x + row / 3;
-        g.hline(left, bottom - h + row, edge - left, rgb(151, 174, 178));
-        g.hline(edge, bottom - h + row, right - edge, rgb(63, 79, 94));
-    }
+void saguaro(const Shape &s, int variant) {
+    const int reach = 15 + variant, height = -49 + variant * 2;
+    const int rightTip = -53 - variant;
+    s.face({{-reach,height}, {-reach+6,height}, {-reach+6,-30}, {-2,-30},
+            {-2,-21}, {-reach,-21}}, CactusRibs.shade);
+    s.box(-reach, height + 2, -reach + 3, -23, CactusRibs.base);
+    s.face({{1,-39}, {11,-39}, {11,rightTip}, {17,rightTip}, {17,-32}, {1,-29}}, CactusRibs.shade);
+    s.box(11, rightTip + 2, 14, -34, CactusRibs.base);
+    cactusStem(s, 1, -64, 7, 0);
+}
+
+void organPipe(const Shape &s, int variant) {
+    cactusStem(s, 8, -38 + variant, 5, -2);
+    cactusStem(s, -8, -31 - variant, 5, -3);
+    cactusStem(s, 0, -53 + variant, 6, 0);
+}
+
+void cactusPad(const Shape &s, int x, int y, int width, int height, int tilt) {
+    const int top = y - height;
+    const int tip = x + tilt;
+    s.face({{tip-width/2,top}, {tip+width/2,top}, {tip+width,top+5},
+            {x+width/2,y-5}, {x,y}, {x-width/2,y-3}, {tip-width,top+5}}, CactusRibs.shade);
+    s.face({{tip-width/2,top}, {tip+width/3,top}, {tip+width/2,top+4},
+            {x,y-4}, {x-width/2,y-3}, {tip-width,top+5}}, CactusRibs.base);
+    s.box(tip - width / 2, top + 4, tip, top + 7, CactusRibs.light);
+}
+
+void pricklyPear(const Shape &s, int variant) {
+    cactusPad(s, -8, -5, 11, 23, -10 + variant);
+    cactusPad(s, 11, -13, 9, 20, 10);
+    cactusPad(s, -1, 0, 12, 27, -2);
+    cactusPad(s, 0, -19, 9, 23 + variant, 2);
+    s.box(1, -42 - variant, 5, -38 - variant, Gold);
+}
+
+void yucca(const Shape &s, int variant) {
+    constexpr auto Shade = rgb(67,89,61), Tip = rgb(159,157,92);
+    s.face({{-4,0}, {-29,-32}, {-13,-28}, {4,-2}}, Shade);
+    s.face({{-4,0}, {-11,-18}, {-25,-17}, {-12,-12}, {0,0}}, Shade);
+    s.face({{1,0}, {10,-29}, {27,-22}, {13,-19}, {6,0}}, Shade);
+    s.face({{-3,-2}, {-14,-40+variant}, {0,-24}, {4,-3}}, Tip);
+    s.face({{1,-2}, {7,-31}, {19,-38-variant}, {9,-19}, {6,-3}}, CactusRibs.base);
+    s.face({{-9,-3}, {-26,-24}, {-7,-15}, {2,-2}}, CactusRibs.base);
+    s.face({{2,-3}, {14,-16}, {29,-15}, {14,-9}, {7,-2}}, Tip);
+}
+
+constexpr auto StoneShade = rgb(58,79,100), StoneFace = rgb(107,139,154);
+constexpr auto Snow = rgb(220,235,222), SnowShade = rgb(143,178,191);
+
+void boulder(const Shape &s, int variant) {
+    const int crest = -26 + variant;
+    s.face({{-24,-3}, {-16,-20}, {-4,crest}, {13,crest+3}, {23,-14}, {28,-3}, {11,0}, {-12,0}},
+           StoneShade);
+    s.face({{-24,-3}, {-16,-20}, {-4,crest}, {6,-14}, {-2,-3}}, StoneFace);
+    s.face({{-16,-20}, {-4,crest}, {13,crest+3}, {21,-15}, {8,-17}, {2,-13}, {-6,-19}},
+           Snow);
+    s.face({{2,-13}, {8,-17}, {21,-15}, {14,-10}}, SnowShade);
+}
+
+void talus(const Shape &s, int variant) {
+    const int ledge = -18 + variant;
+    s.face({{-29,-4}, {-19,ledge+5}, {4,ledge}, {19,ledge+5}, {24,-5}, {16,0}, {-17,0}}, StoneShade);
+    s.face({{-29,-4}, {-19,ledge+5}, {4,ledge}, {19,ledge+5}, {-1,-8}, {-21,-6}}, StoneFace);
+    s.face({{-14,ledge+6}, {4,ledge}, {19,ledge+5}, {3,ledge+7}}, Snow);
+    s.face({{13,0}, {18,-9}, {27,-11}, {32,-4}, {28,1}}, SnowShade);
+    s.face({{-31,2}, {-30,-3}, {-18,-5}, {-15,-1}, {-23,2}}, StoneFace);
+}
+
+void outcrop(const Shape &s, int variant) {
+    const int crest = -49 - variant;
+    s.face({{-20,-2}, {-15,-26}, {-7,crest+9}, {4,crest}, {10,-32}, {22,-26},
+            {26,-4}, {15,0}, {-9,0}}, StoneShade);
+    s.face({{-20,-2}, {-15,-26}, {-7,crest+9}, {4,crest}, {2,-27}, {-7,-19}, {-6,-5}}, StoneFace);
+    s.face({{-2,-12}, {6,-24}, {13,-27}, {22,-26}, {12,-17}, {7,-3}}, rgb(85,109,128));
+    s.face({{-7,crest+9}, {4,crest}, {10,-32}, {3,-34}, {-2,-31}, {-3,-37}}, Snow);
+    s.face({{12,-26}, {22,-26}, {19,-22}, {11,-21}}, SnowShade);
+}
+
+void alpinePine(const Shape &s, int variant) {
+    constexpr auto Needles = rgb(34,83,81), Light = rgb(79,123,115);
+    s.face({{-5,0}, {-4,-19}, {2,-27}, {3,-16}, {1,0}}, rgb(89,80,66));
+    s.face({{-16,-11}, {-4,-22}, {2,-35}, {16,-23}, {24,-12}, {4,-15}}, Needles);
+    s.face({{-12,-19}, {1,-29}, {3,-48+variant}, {10,-34}, {21,-22}, {7,-23}}, Light);
+    s.face({{1,-29}, {3,-48+variant}, {10,-34}, {14,-29}, {6,-31}}, Snow);
+    s.face({{-16,-12}, {-4,-21}, {9,-19}, {15,-15}, {-1,-17}}, SnowShade);
 }
 
 struct Bend { int length, strength; };
+struct RoadsideProp {
+    void (*draw)(const Shape &, int);
+    int size, sizeVariation; // Percentage of the projected roadside height.
+    int shadowWidth;        // Half-width in the prop's local coordinates.
+    int solidHalfWidth;     // Half-width of the trunk or rock, in the same coordinates.
+};
+constexpr RoadsideProp ForestProps[] = {{tree, 100, 0, 24, 4}};
+constexpr RoadsideProp CanyonProps[] = {
+    {saguaro, 95, 55, 14, 8}, {pricklyPear, 83, 54, 25, 16},
+    {organPipe, 52, 36, 16, 13}, {yucca, 57, 34, 24, 13},
+};
+constexpr RoadsideProp AlpineProps[] = {
+    {boulder, 95, 57, 24, 28}, {talus, 80, 46, 28, 32},
+    {outcrop, 96, 43, 22, 26}, {alpinePine, 64, 45, 16, 5},
+};
+
 struct Track {
-    Color ground, alternatingGround;
-    void (*landscape)(Gfx &, float);
-    void (*roadside)(Gfx &, int, int, int);
+    const Scenery &art;
+    const char *name;
+    const char *number;
+    Color accent;
+    const RoadsideProp *props;
+    std::size_t propCount;
     Bend bends[10];
 };
 constexpr Track Tracks[] = {
-    {Grass, LightGrass, forest, tree, {}},
-    {Sand, LightSand, desert, cactus,
+    {Pine, "DENNENBOS", "01", Mint, ForestProps, std::size(ForestProps), {}},
+    {Canyon, "RODE CANYON", "02", Gold, CanyonProps, std::size(CanyonProps),
      {{100, 16}, {76, -21}, {96, 17}, {88, 0}, {105, -23}, {75, 18}}},
-    {Scree, LightScree, mountains, boulder,
+    {Alpine, "ALPENPAS", "03", rgb(167, 224, 242), AlpineProps, std::size(AlpineProps),
      {{48, -28}, {52, 30}, {50, -26}, {54, 25}, {62, 17}, {47, -30}, {50, 29}, {59, -21},
       {60, 0}, {58, 25}}},
 };
 
-void gantry(Gfx &g, int x, int bottom, int halfRoad, bool go) {
+struct RoadsideSite {
+    const RoadsideProp &prop;
+    float lane, height, halfWidth;
+    int variant;
+};
+
+template <typename Visit>
+void visitRoadside(const Track &track, int segment, Visit visit) {
+    if (segment != 16 && (segment < 10 || segment % 7 != 3)) return;
+    const int side = (segment / 7) % 2 ? 1 : -1;
+    const int height = 1530 + (segment * 37) % 460;
+    const int site = segment / 7 + (segment == 16);
+    const auto place = [&](float lane, float baseHeight, int index, int seed) {
+        const auto &prop = track.props[index % track.propCount];
+        uint32_t variation = uint32_t(seed + 1) * 0x9e3779b9u;
+        const int size = prop.size + int(nextRandom(variation) % (prop.sizeVariation + 1));
+        const float propHeight = baseHeight * size / 100;
+        const float halfWidth = propHeight * prop.solidHalfWidth / (64 * RoadHalf);
+        // Keep even the largest rocks clear of the shoulder.
+        const float offset = std::max(std::abs(lane), ShoulderEdge + halfWidth);
+        visit(RoadsideSite{prop, std::copysign(offset, lane), propHeight, halfWidth, seed % 9 - 4});
+    };
+    place(side * 1.40f, height, site, segment);
+    if (segment % 3 != 1)
+        place(-side * 1.64f, height * 0.82f, site + 2, segment + 3);
+}
+
+void roadside(Gfx &g, const Track &track, int x, int y, int h, const RoadsideSite &site) {
+    if (h < 4 || x < -h || x >= Gfx::W + h || y - h >= Gfx::H) return;
+    const Shape prop{g, float(x), float(y), h / 64.0f};
+    const int w = site.prop.shadowWidth;
+    prop.face({{-w,-1}, {-w/2,-5}, {w/2-1,-5}, {w+7,0}, {w-2,3}, {-w/2-1,3}}, track.art.shadow);
+    site.prop.draw(prop, site.variant);
+}
+
+void marker(Gfx &g, float x, int y, float scale, Color accent, bool right) {
+    const Shape sign{g, x, float(y), scale};
+    sign.box(-2, -19, 2, 0, Steel);
+    sign.box(-12, -32, 12, -16, Ink);
+    const int direction = right ? -1 : 1;
+    sign.face({{-6*direction,-29}, {0,-29}, {7*direction,-24}, {0,-19},
+               {-6*direction,-19}, {1*direction,-24}}, accent);
+}
+
+void gantry(Gfx &g, int x, int bottom, int halfRoad, const Track &track, int lights, bool go) {
     const int height = halfRoad, width = halfRoad * 7 / 3;
-    const int post = std::max(2, height / 15), beam = std::max(3, height / 9);
+    const int post = std::max(2, height / 18), beam = std::max(4, height / 8);
+    const int tile = std::max(2, beam / 3);
     const int left = x - width / 2, top = bottom - height;
     g.fillRect(left, top, post, height, Ink);
     g.fillRect(left + width - post, top, post, height, Ink);
+    for (int p : {left, left + width - post}) {
+        g.fillRect(p, top, std::max(1, post / 3), height, Steel);
+        g.fillRect(p, bottom - beam, post, beam / 4, track.accent);
+    }
+    if (top + beam + tile <= 0) return;
     g.fillRect(left, top, width, beam, Ink);
-    const int tile = std::max(2, beam / 2);
-    for (int col = 0; col * tile < width; ++col) {
-        for (int row = 0; row < 2; ++row) {
-            if ((col + row) % 2 == 0)
-                g.fillRect(left + col * tile, top + row * tile,
-                           std::min(tile, width - col * tile), tile, White);
+    g.hline(left, top, width, Steel);
+    for (int offset = tile; offset < width - tile; offset += 3 * tile) {
+        g.line(left + offset, top + beam - 1, left + offset + tile, top + 1, Steel);
+        g.line(left + offset + tile, top + 1, left + offset + 2 * tile, top + beam - 1, Steel);
+    }
+    g.fillRect(x - 6 * tile, top, 12 * tile, beam + tile, Ink);
+    g.hline(x - 6 * tile, top, 12 * tile, track.accent);
+    const int lamp = std::max(1, tile - 1);
+    for (int i = 0; i < 3; ++i) {
+        const int center = x + (i - 1) * 3 * tile, y = top + (beam + tile) / 2;
+        const Color color = go ? Mint : i < lights ? Red : Steel;
+        g.fillRect(center - lamp, y - lamp / 2, lamp * 2, lamp, color);
+        if (lamp >= 3 && (go || i < lights)) {
+            g.hline(center - lamp + 1, y - lamp / 2, lamp, White);
         }
     }
-    g.fillRect(x - 4 * tile, top + beam, 8 * tile, 2 * tile, Ink);
-    for (int light : {-2, 0, 2})
-        g.fillRect(x + light * tile - tile / 2, top + beam + tile / 2, tile, tile, go ? Mint : Red);
+}
+
+void panel(Gfx &g, int x, int y, int w, int h, Color accent) {
+    pixelui::hud(g,x,y,w,h,accent);
+}
+
+void checks(Gfx &g, int x, int y, int unit, Color color) {
+    for (int i = 0; i < 4; ++i)
+        g.fillRect(x + i * unit, y + (i % 2) * unit, unit, unit, color);
 }
 }
 
@@ -275,15 +616,20 @@ void GrandPrix::newRace() {
         for (const auto &bend : Tracks[track_].bends)
             addBend(bend.length, direction * bend.strength);
     }
-    for (int i = 0; i < Rivals; ++i)
-        rivals_[i] = {(i + 1) * 950.0f, i % 2 ? 0.49f : -0.49f, MaxSpeed * (0.72f + i * 0.06f)};
+    for (int i = 0; i < Rivals; ++i) {
+        const float lane = i % 2 ? 0.49f : -0.49f;
+        rivals_[i] = {(i + 1) * 950.0f, lane, MaxSpeed * (0.72f + i * 0.06f),
+                      lane, 4.5f + i * 0.85f};
+    }
     phase_ = Phase::Ready;
     paused_ = false;
     lap_ = 1;
     place_ = Rivals + 1;
     lights_ = 3;
     clock_ = lapTime_ = bestLap_ = distance_ = speed_ = lane_ = steer_ = scenery_ = bumpWait_ = 0;
-    lapCueTime_ = 0;
+    lapCueTime_ = rebound_ = 0;
+    skidWait_ = boost_ = spin_ = 0;
+    hardSteering_ = false;
 }
 
 float GrandPrix::curve(int segment) const {
@@ -332,18 +678,23 @@ uint16_t GrandPrix::step(float dt, float xTilt, float yTilt) {
     constexpr float FullLock = 0.60f, DeadZone = 0.05f;
     const float angle = yTilt >= 0.3f ? std::atan2(xTilt, yTilt) : xTilt / 0.4f;
     const float input = std::copysign(std::clamp((std::abs(angle) - DeadZone) / FullLock, 0.0f, 1.0f), angle);
-    steer_ += (input - steer_) * (dt / (0.12f + dt));
+    boost_ = std::max(0.0f, boost_ - dt);
+    spin_ = std::max(0.0f, spin_ - dt);
+    steer_ += ((spin_ > 0 ? 0 : input) - steer_) * (dt / (0.12f + dt));
 
     const float bend = curve(int(distance_ / Segment));
     const float pace = speed_ / MaxSpeed;
     const float centering = 0.20f * lane_ * (1 - std::abs(steer_));
     const float drift = bend * pace * 0.265f;
     const float previousLane = lane_;
-    lane_ = std::clamp(lane_ + (steer_ * 1.65f - drift - centering) * pace * dt, -1.32f, 1.32f);
+    const float sideways = spin_ > 0 ? 0 : (steer_ * 1.65f - drift - centering) * pace + rebound_;
+    const float nextLane = previousLane + sideways * dt;
+    lane_ = std::clamp(nextLane, -LaneLimit, LaneLimit);
+    rebound_ *= 1 - 5 * dt;
     // The outside tyres reach the kerb before the middle of the car does.
     constexpr float RunoffStart = 0.84f;
     const float runoff = std::clamp((std::abs(lane_) - RunoffStart) / 0.30f, 0.0f, 1.0f);
-    const float target = MaxSpeed * (1 - 0.23f * runoff);
+    const float target = MaxSpeed * (spin_ > 0 ? 0.5f : boost_ > 0 ? 1.2f : 1.0f) * (1 - 0.23f * runoff);
     speed_ += std::clamp(target - speed_, -2700 * dt, 4300 * dt);
     scenery_ += bend * pace * dt * 30;
 
@@ -351,19 +702,79 @@ uint16_t GrandPrix::step(float dt, float xTilt, float yTilt) {
     bumpWait_ = std::max(0.0f, bumpWait_ - dt);
     lapCueTime_ = std::max(0.0f, lapCueTime_ - dt);
     uint16_t sound = NoClip;
-    if (bumpWait_ == 0) {
+    skidWait_ = std::max(0.0f, skidWait_ - dt);
+    const float lock = std::abs(steer_);
+    if (lock < 0.55f) hardSteering_ = false;
+    if (!hardSteering_ && lock > 0.85f) {
+        hardSteering_ = true;
+        if (pace > 0.75f && runoff == 0 && skidWait_ == 0 && bumpWait_ == 0 && lapCueTime_ == 0) {
+            sound = raceSkidClip;
+            skidWait_ = 5.0f;
+        }
+    }
+    // Allow time to complete a lane change before a faster car catches up.
+    float laneVelocity[Rivals];
+    for (int i = 0; i < Rivals; ++i) {
+        auto &rival = rivals_[i];
+        if (clock_ >= rival.nextChange) {
+            const float clearance = 900 + 1.5f * std::abs(speed_ - rival.speed);
+            if (std::abs(rival.distance - distance_) > clearance) {
+                rival.targetLane = -rival.targetLane;
+                rival.nextChange = clock_ + 4.8f + i * 0.45f;
+            } else rival.nextChange = clock_ + 0.5f;
+        }
+        laneVelocity[i] = std::clamp((rival.targetLane - rival.lane) / dt, -0.7f, 0.7f);
+    }
+    const float frameEnd = std::min(dt, (Finish - distance_) / speed_);
+    float impactTime = frameEnd, impactEdge = 0;
+    if (std::abs(nextLane) > LaneLimit) {
+        const float edge = std::copysign(LaneLimit, nextLane);
+        const float time = (edge - previousLane) / sideways;
+        if (time <= impactTime) {
+            impactTime = time;
+            impactEdge = edge;
+        }
+    }
+    if (std::max(std::abs(previousLane), std::abs(lane_)) >= ShoulderEdge - CarHalfWidth) {
+        // Sweep across the nearby slices: at top speed a frame can pass a whole prop.
+        constexpr float PropReach = 220;
+        const int first = std::max(0, int((distance_ - PropReach) / Segment));
+        const int last = int((distance_ + speed_ * frameEnd + PropReach) / Segment);
+        for (int slice = first; slice <= last; ++slice) {
+            visitRoadside(Tracks[track_], slice % TrackSegments, [&](const RoadsideSite &site) {
+                float enter = 0, leave = impactTime;
+                const float reach = site.halfWidth + CarHalfWidth;
+                if (!overlap(distance_ - slice * Segment, speed_, PropReach, enter, leave) ||
+                    !overlap(previousLane - site.lane, sideways, reach, enter, leave)) return;
+                impactTime = enter;
+                impactEdge = site.lane - std::copysign(reach, site.lane);
+            });
+        }
+    }
+    if (impactEdge != 0) {
+        const float side = std::copysign(1.0f, impactEdge);
+        lane_ = side * (std::abs(impactEdge) - 0.05f);
+        rebound_ = -side * 3.2f;
+        speed_ *= 0.62f;
+        if (bumpWait_ == 0) {
+            bumpWait_ = 0.8f;
+            if (lapCueTime_ == 0) sound = beepClip;
+        }
+    } else if (bumpWait_ == 0) {
         const float lateralSpeed = (lane_ - previousLane) / dt;
-        const float frameEnd = std::min(dt, (Finish - distance_) / speed_);
-        for (const auto &rival : rivals_) {
+        for (int i = 0; i < Rivals; ++i) {
+            const auto &rival = rivals_[i];
             if (rival.distance >= Finish) continue;
             float enter = 0, leave = std::min(frameEnd, (Finish - rival.distance) / rival.speed);
             const float side = previousLane - rival.lane;
+            const float relative = lateralSpeed - laneVelocity[i];
             if (!overlap(rival.distance - distance_, rival.speed - speed_, 190, enter, leave) ||
-                !overlap(side, lateralSpeed, 0.26f, enter, leave)) continue;
+                !overlap(side, relative, 0.26f, enter, leave)) continue;
 
-            const float contactSide = side + lateralSpeed * enter;
+            const float contactSide = side + relative * enter;
             const float direction = contactSide == 0 ? -rival.lane : contactSide;
-            lane_ = std::clamp(rival.lane + std::copysign(0.32f, direction), -RunoffStart, RunoffStart);
+            lane_ = std::clamp(rival.lane + laneVelocity[i]*enter + std::copysign(0.32f, direction),
+                               -RunoffStart, RunoffStart);
             speed_ *= 0.62f;
             bumpWait_ = 0.8f;
             // Effects replace the current one-shot, so keep bumps from cutting off a lap cue.
@@ -376,10 +787,30 @@ uint16_t GrandPrix::step(float dt, float xTilt, float yTilt) {
     const float timeToFinish = (Finish - distance_) / speed_;
     const bool finished = timeToFinish <= dt;
     const float elapsed = std::min(dt, timeToFinish);
+    const float before = distance_ - (lap_-1)*TrackLength;
     distance_ = finished ? Finish : distance_ + speed_ * elapsed;
+    // Test the swept path, including a late steer onto the end of a strip.
+    for (const auto &mark : Marks) {
+        const float end = (mark.start + mark.length)*Segment;
+        if (before >= end || before + speed_*elapsed < mark.start*Segment) continue;
+        float enter = std::max(0.0f, (mark.start*Segment - before)/speed_);
+        float leave = std::min(elapsed, (end - before)/speed_);
+        if (!overlap(previousLane - mark.lane, sideways, 0.29f, enter, leave)) continue;
+        if (mark.surface == Surface::Turbo && boost_ == 0) {
+            boost_ = BoostTime;
+        } else if (mark.surface == Surface::Oil && spin_ == 0) {
+            boost_ = 0;
+            spin_ = SpinTime;
+            bumpWait_ = SpinTime + 0.2f;
+            speed_ *= 0.5f;
+            if (lapCueTime_ == 0) sound = raceSkidClip;
+        }
+    }
     lapTime_ += elapsed;
     place_ = 1;
-    for (auto &rival : rivals_) {
+    for (int i = 0; i < Rivals; ++i) {
+        auto &rival = rivals_[i];
+        rival.lane += laneVelocity[i]*elapsed;
         rival.distance += rival.speed * elapsed;
         if (rival.distance > distance_) ++place_;
     }
@@ -404,6 +835,7 @@ uint16_t GrandPrix::step(float dt, float xTilt, float yTilt) {
 
 void GrandPrix::drawRoad(Gfx &g) const {
     const auto &track = Tracks[track_];
+    const auto &art = track.art;
     struct Slice { float z, center; };
     Slice slices[DrawDistance + 1];
     constexpr float TrackLength = TrackSegments * Segment;
@@ -418,27 +850,79 @@ void GrandPrix::drawRoad(Gfx &g) const {
         turn += curve(base + i);
     }
 
-    // Invert the projection once per scanline; each row maps to a single road slice.
+    // Invert the projection once per scanline; paint and material marks share the same world coordinates.
+    g.hline(0, Horizon, Gfx::W, art.haze);
     for (int y = Horizon + 1; y < Gfx::H; ++y) {
         const float scale = (y - Horizon) / CameraHeight;
         const float z = Depth * CX / scale;
         const float index = z / Segment + fraction;
-        if (index >= DrawDistance) continue;
+        if (index >= DrawDistance) {
+            g.hline(0, y, Gfx::W, art.haze);
+            continue;
+        }
         const int i = int(index), segment = (base + i) % TrackSegments;
-        const float worldX = slices[i].center + (slices[i + 1].center - slices[i].center) * (index - i);
+        const float along = index - i;
+        const float worldX = slices[i].center + (slices[i + 1].center - slices[i].center) * along;
         const float x = CX + (worldX - lane_ * RoadHalf) * scale, w = RoadHalf * scale;
         const bool stripe = (segment / 3) % 2;
-        g.hline(0, y, Gfx::W, stripe ? track.alternatingGround : track.ground);
-        span(g, y, x - w * 1.09f, x + w * 1.09f, stripe ? Bodies[Rivals] : White);
-        span(g, y, x - w, x + w, stripe ? rgb(85, 88, 98) : rgb(76, 80, 90));
+        const bool distant = y < Horizon + 32;
+        const Color ground = distant ? art.haze : stripe ? art.ground.shade : art.ground.base;
+        span(g, y, 0, x - w * ShoulderEdge, ground);
+        span(g, y, x + w * ShoulderEdge, Gfx::W, ground);
+        if (!distant) {
+            // Stagger gravel/grass clusters in the verge. Their widths grow with projection.
+            if (segment % 4 != 0 && along < 0.62f) {
+                for (int side : {-1, 1}) {
+                    const float offset = 1.26f + ((segment * 13 + side * 19) & 31) * 0.035f;
+                    const float edge = x + w * offset * side;
+                    span(g, y, edge - w * 0.068f, edge + w * 0.068f, art.ground.light);
+                    span(g, y, edge + w * 0.085f, edge + w * 0.132f, art.ground.light);
+                }
+            }
+        }
+        roadEdges(g, y, x, w * ShoulderEdge, w * 1.09f, distant ? art.haze : art.shoulder);
+        if (stripe) {
+            roadEdges(g, y, x, w * 1.09f, w * 1.014f, rgb(217, 74, 65));
+            roadEdges(g, y, x, w * 1.014f, w * 0.993f, White);
+        } else {
+            roadEdges(g, y, x, w * 1.09f, w * 0.993f, White);
+        }
+        const Color asphalt = distant ? rgb(90, 99, 110) : art.asphalt;
+        span(g, y, x - w * 0.993f, x + w * 0.993f, asphalt);
+        if (y >= Horizon + 44) {
+            for (float line : {-0.63f, -0.07f, 0.57f})
+                span(g, y, x + w * (line - 0.035f), x + w * (line + 0.035f), art.rubber);
+            if (along > 0.24f && along < 0.35f) {
+                // Small repaired patches on the asphalt, stretched across the road surface.
+                const float patch = ((segment * 29) % 31 - 15) * 0.05f;
+                span(g, y, x + w * (patch - 0.08f), x + w * patch, art.rubber);
+                span(g, y, x + w * (patch + 0.026f), x + w * (patch + 0.057f), art.rubber);
+            }
+        }
+        for (const auto &mark : Marks) {
+            if (segment >= mark.start && segment < mark.start + mark.length)
+                drawMark(g, y, x + w*mark.lane, w*0.22f, mark.surface,
+                         (segment - mark.start + along)/mark.length);
+        }
         if (segment == 0) {
             for (int tile = 0; tile < 12; ++tile) {
-                if ((tile + (index - i >= 0.5f)) % 2 == 0)
+                if ((tile + (along >= 0.5f)) % 2 == 0)
                     span(g, y, x - w + tile * w / 6, x - w + (tile + 1) * w / 6, White);
             }
-        } else if (stripe) {
-            for (float line : {-1.0f / 3, 1.0f / 3})
-                span(g, y, x + w * (line - 0.015f), x + w * (line + 0.015f), White);
+        } else {
+            if (stripe) {
+                for (float line : {-1.0f / 3, 1.0f / 3})
+                    span(g, y, x + w * (line - 0.015f), x + w * (line + 0.015f), White);
+            }
+            if (segment >= 3 && segment <= 12) {
+                const float grid = (segment / 2) % 2 ? 0.49f : -0.49f;
+                if (segment % 2 && along > 0.55f)
+                    span(g, y, x + w * (grid - 0.15f), x + w * (grid + 0.15f), Smoke);
+                else if (segment % 2 == 0) {
+                    for (float side : {grid - 0.15f, grid + 0.15f})
+                        span(g, y, x + w * (side - 0.012f), x + w * (side + 0.012f), Smoke);
+                }
+            }
         }
     }
 
@@ -450,13 +934,18 @@ void GrandPrix::drawRoad(Gfx &g) const {
         const float scale = Depth * CX / slice.z;
         const float x = CX + (slice.center - lane_ * RoadHalf) * scale;
         const int bottom = Horizon + int(CameraHeight * scale);
-        if (segment == 14) gantry(g, int(x), bottom, int(RoadHalf * scale), phase_ == Phase::Racing);
-        if (segment % 7 == 3 && segment > 18) {
-            const int side = (segment / 7) % 2 ? 1 : -1;
-            track.roadside(g, int(x + side * RoadHalf * 1.48f * scale), bottom, int(1450 * scale));
-            if (segment % 3 == 0)
-                track.roadside(g, int(x - side * RoadHalf * 1.66f * scale), bottom, int(1100 * scale));
+        if (segment == 14)
+            gantry(g, int(x), bottom, int(RoadHalf * scale), track, lights_, phase_ == Phase::Racing);
+        if (segment % 9 == 4 && segment >= 58) {
+            const float bend = curve(base + i + 8);
+            if (std::abs(bend) > 0.5f) {
+                const int side = bend < 0 ? 1 : -1;
+                marker(g, x + side * RoadHalf * 1.24f * scale, bottom, 33 * scale, track.accent, side > 0);
+            }
         }
+        visitRoadside(track, segment, [&](const RoadsideSite &site) {
+            roadside(g, track, int(x + site.lane * RoadHalf * scale), bottom, int(site.height * scale), site);
+        });
         // Several cars can share a slice. Order them by exact distance for occlusion.
         int order[Rivals], count = 0;
         for (int r = 0; r < Rivals; ++r) {
@@ -478,51 +967,79 @@ void GrandPrix::drawRoad(Gfx &g) const {
             const float worldX = slice.center + (slices[i + 1].center - slice.center) * t;
             const float zoom = Depth * CX / z;
             car(g, CX + (worldX + (rival.lane - lane_) * RoadHalf) * zoom,
-                Horizon + CameraHeight * zoom, 620 * zoom, r, 0);
+                Horizon + CameraHeight * zoom, 620 * zoom, r,
+                std::clamp(rival.targetLane - rival.lane, -0.13f, 0.13f));
         }
     }
 }
 
 void GrandPrix::draw(Gfx &g) const {
-    Tracks[track_].landscape(g, scenery_);
+    const auto &track = Tracks[track_];
+    landscape(g, track.art, scenery_);
     drawRoad(g);
-    car(g, CX + steer_ * 10, Horizon + CX, 142, Rivals, steer_);
+    constexpr float MaxCarYaw = 0.21f; // About 12 degrees at full steering lock.
+    const int carX = CX + int(std::lround(steer_ * 24));
+    const float carTurn = std::clamp(steer_ + rebound_ * 0.65f, -1.0f, 1.0f);
+    const float yaw = carTurn * MaxCarYaw + 6.2831853f * spin_ / SpinTime;
+    const float wing = std::min(1.0f, std::min(boost_, BoostTime-boost_) / 0.16f);
+    car(g, carX, Horizon + CX, 142, Rivals, yaw, wing, spin_ > 0);
     if (phase_ == Phase::Racing && !paused_) {
-        const int wheel = CX + int(steer_ * 43);
-        g.fillRect(CX - 49, 437, 98, 7, Ink);
-        g.vline(CX, 435, 11, White);
-        g.fillCircle(wheel, 440, 5, Mint);
+        const int wheel = CX + int(steer_ * 48);
+        pixelui::chamfer(g,CX-60,432,120,18,4,Ink);
+        g.hline(CX - 48, 440, 97, Steel);
+        for (int tick : {-48, -24, 0, 24, 48})
+            g.vline(CX + tick, tick == 0 ? 435 : 437, tick == 0 ? 11 : 7, Smoke);
+        g.fillRect(wheel - 3, 435, 7, 11, track.accent);
     }
 
     char text[32];
+    panel(g, 123, 24, 220, 26, track.accent);
     g.textCentered(CX, 37, "GRAND PRIX", White, 3, true);
-    g.fillRect(114, 59, 238, 35, Ink);
+    panel(g, 91, 52, 84, 46, Gold);
+    panel(g, 177, 52, 112, 46, track.accent);
+    panel(g, 291, 52, 84, 46, track.accent);
     std::snprintf(text, sizeof(text), "P%d", place_);
-    g.textCentered(142, 77, text, Gold, 2, true);
+    g.textCentered(134, 75, text, Gold, 3, true);
     std::snprintf(text, sizeof(text), "%d KM/U", int(speed_ * 225 / MaxSpeed));
-    g.textCentered(CX, 77, text, White, 2, true);
+    g.textCentered(CX, 75, text, boost_ > 0 ? Gold : White, 2, true);
     std::snprintf(text, sizeof(text), "%d/%d", lap_, Laps);
-    g.textCentered(322, 77, text, White, 2, true);
+    g.textCentered(332, 75, text, track.accent, 2, true);
+    if (phase_ != Phase::Ready) {
+        const int width = Gfx::textWidth(track.name, 1, true) + 22;
+        g.fillRect(CX - width / 2, 101, width, 15, Ink);
+        g.textCentered(CX, 108, track.name, Smoke, 1, true);
+    }
 
     if (paused_) {
-        g.fillRect(CX - 106, 224, 212, 48, Ink);
-        g.textCentered(CX, 248, "GEPAUZEERD", White, 3, true);
+        panel(g, CX - 111, 212, 222, 72, track.accent);
+        g.textCentered(CX, 239, "GEPAUZEERD", White, 3, true);
+        g.textCentered(CX, 265, "TIK OM VERDER TE GAAN", Smoke, 1, true);
     } else if (phase_ == Phase::Ready) {
-        constexpr int PlayY = 248;
-        g.fillCircle(CX, PlayY, 31, Ink);
-        for (int dy = -14; dy <= 14; ++dy)
-            g.hline(CX - 8, PlayY + dy, 25 - 24 * std::abs(dy) / 14, Mint);
+        panel(g, CX - 102, 207, 204, 83, track.accent);
+        g.textCentered(CX, 221, track.name, Smoke, 1, true);
+        g.text(300, 218, track.number, track.accent, 1, true);
+        const Shape play{g, 185, 251, 1};
+        play.face({{-6,-12}, {12,0}, {-6,12}}, track.accent);
+        g.text(209, 241, "START", White, 3, true);
+        g.textCentered(CX, 276, "KANTEL OM TE STUREN", Smoke, 1, true);
     } else if (phase_ == Phase::Countdown || (phase_ == Phase::Racing && clock_ < 0.65f)) {
         const bool go = phase_ == Phase::Racing;
-        g.fillRect(161, 206, 144, 84, Ink);
+        panel(g, CX - 64, 202, 128, 93, go ? Mint : Red);
+        for (int i = 0; i < 3; ++i) {
+            const int x = CX + (i - 1) * 22;
+            g.fillRect(x - 7, 215, 14, 5, go ? Mint : i < lights_ ? Red : Steel);
+        }
         std::snprintf(text, sizeof(text), "%d", lights_);
-        g.textCentered(CX, 248, go ? "GO!" : text, go ? Mint : Red, 7, true);
+        g.textCentered(CX, 255, go ? "GO!" : text, go ? Mint : White, 7, true);
     } else if (phase_ == Phase::Finished) {
-        g.fillRect(61, 207, 344, 82, Ink);
+        panel(g, CX - 169, 195, 338, 106, track.accent);
+        checks(g, CX - 29, 205, 5, track.accent);
+        checks(g, CX + 9, 205, 5, track.accent);
         std::snprintf(text, sizeof(text), "FINISH! P%d", place_);
-        g.textCentered(CX, 233, text, place_ == 1 ? Mint : White, 4, true);
+        g.textCentered(CX, 237, text, place_ == 1 ? Mint : White, 4, true);
         std::snprintf(text, sizeof(text), "BESTE RONDE %.1f S", double(bestLap_));
-        g.textCentered(CX, 267, text, Gold, 2, true);
+        g.textCentered(CX, 270, text, Gold, 2, true);
+        g.textCentered(CX, 289, "TIK VOOR DE VOLGENDE RACE", Smoke, 1, true);
     }
 }
 }

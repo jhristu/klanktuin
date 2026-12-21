@@ -308,6 +308,19 @@ def build(out, review_wavs=False):
     game_clips = {symbol: clip((audio_dir / f"{name}.pcm").read_bytes(),
                                OUTPUT_RATE, "Pcm16", max_seconds=effect_limits.get(name, 1))
                   for symbol, name in effects}
+    # A short rubber squeal: two close, wavering pitches with a soft release.
+    skid = []
+    phase = 0.0
+    count = round(.24 * OUTPUT_RATE)
+    for i in range(count):
+        t = i / OUTPUT_RATE
+        progress = i / (count - 1)
+        hz = 1050 - 310 * progress + 48 * math.sin(math.tau * 28 * t)
+        phase += math.tau * hz / OUTPUT_RATE
+        envelope = min(1, t / .025) * (1 - progress) ** 1.4
+        skid.append(round(envelope * (4200 * math.sin(phase) + 2300 * math.sin(1.09 * phase)
+                                      + 950 * math.sin(3 * phase))))
+    game_clips["raceSkidClip"] = clip(struct.pack(f"<{count}h", *skid), OUTPUT_RATE, "Pcm16")
     music = (("mazeMusicClip", "maze_loop"), ("echoMusicClip", "echo_loop"),
              ("hoopsMusicClip", "hoops_loop"), ("flappyMusicClip", "flappy_loop"),
              ("raceMusicClip", "race_loop"), ("penaltyMusicClip", "penalty_loop"))

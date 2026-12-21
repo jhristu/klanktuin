@@ -14,7 +14,7 @@ public:
 private:
     enum class Phase { Ready, Countdown, Racing, Finished };
     static constexpr int TrackSegments = 640, Laps = 3, Rivals = 5;
-    struct Rival { float distance, lane, speed; };
+    struct Rival { float distance, lane, speed, targetLane, nextChange; };
     Phase phase_ = Phase::Ready;
     bool paused_ = false;
     uint32_t seed_ = 1;
@@ -24,8 +24,11 @@ private:
     int lap_ = 1, place_ = Rivals + 1, lights_ = 3;
     float clock_ = 0, lapTime_ = 0, bestLap_ = 0;
     float distance_ = 0, speed_ = 0, lane_ = 0;
-    float steer_ = 0, scenery_ = 0, bumpWait_ = 0;
+    float steer_ = 0, scenery_ = 0, bumpWait_ = 0, rebound_ = 0;
     float lapCueTime_ = 0;
+    float skidWait_ = 0;
+    float boost_ = 0, spin_ = 0;
+    bool hardSteering_ = false;
 
     void newRace();
     float curve(int segment) const;

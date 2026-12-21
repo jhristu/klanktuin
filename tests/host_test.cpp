@@ -3,6 +3,7 @@
 #include "maze.h"
 #include "model.h"
 #include "ui.h"
+#include "seaside.h"
 #include "image_cache.h"
 #include <algorithm>
 #include <cassert>
@@ -560,6 +561,49 @@ int main(int argc,char **argv) {
         return pixels;
     };
     const auto fullSpeed=speedReadout();
+    // With no steering input a skid cue can only come from oil. Exercise both
+    // collecting a strip and missing it across mirrored tracks.
+    bool sawTurbo=false, missedTurbo=false, sawOil=false;
+    for (unsigned seed=1;seed<=12&&!(sawTurbo&&missedTurbo&&sawOil);++seed) {
+        GrandPrix race;
+        race.start(seed);
+        race.tap();
+        for (int i=0;i<121;++i) race.step(0.025f,0,1);
+        for (int frame=0;frame<520;++frame) {
+            const auto cue=race.step(0.025f,0,1);
+            if (frame==212) {
+                race.draw(gfx);
+                const auto digits=speedReadout();
+                if (std::find(digits.begin(),digits.end(),kt::seaside::sun)!=digits.end()) {
+                    if (!sawTurbo) save(gfx,std::string(argv[2])+"/grand-prix-turbo.ppm");
+                    sawTurbo=true;
+                } else if (digits==fullSpeed) missedTurbo=true;
+            }
+            if (cue==raceSkidClip&&!sawOil) {
+                for (int i=0;i<16;++i) assert(race.step(0.025f,0,1)==NoClip);
+                race.draw(gfx);
+                assert(speedReadout()!=fullSpeed);
+                save(gfx,std::string(argv[2])+"/grand-prix-spin.ppm");
+                sawOil=true;
+            }
+        }
+    }
+    assert(sawTurbo&&missedTurbo&&sawOil);
+    Arcade skid=bump;
+    for (int frame=0;frame<70;++frame) skid.step(0.025f,0.0f,1.0f);
+    Arcade weaving=skid;
+    int screeches=0;
+    for (int frame=0;frame<240;++frame) {
+        skid.step(0.025f,1.0f,1.0f);
+        if (skid.takeSound()==raceSkidClip) ++screeches;
+    }
+    assert(screeches==1); // Holding full lock past the cooldown must stay quiet.
+    int weaveScreeches=0;
+    for (int frame=0;frame<200;++frame) {
+        weaving.step(0.025f,frame%40<20?1.0f:-1.0f,1.0f);
+        if (weaving.takeSound()==raceSkidClip) ++weaveScreeches;
+    }
+    assert(weaveScreeches==1); // Repeated sharp turns share one cooldown.
     // Steer into the first rival's lane through the opening bends.
     bool bumped=false;
     for (int frame=0;frame<160&&!bumped;++frame) {
@@ -597,7 +641,7 @@ int main(int argc,char **argv) {
     for (int frame=0;frame<55*40&&arcade.keepAwake();++frame) {
         arcade.step(0.025f,frame<80?0.34f:0.0f,1.0f);
         const auto cue=arcade.takeSound();
-        if (cue!=NoClip&&cue!=beepClip) {
+        if (cue!=NoClip&&cue!=beepClip&&cue!=raceSkidClip) {
             assert(completedLaps<std::size(expectedLapCues));
             assert(cue==expectedLapCues[completedLaps++]);
             assert(arcade.keepAwake()==(cue!=raceFinishClip));
