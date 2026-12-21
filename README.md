@@ -185,7 +185,7 @@ For the hidden **SPEELTUIN**, open settings and tap the blank area below
 - **GRAND PRIX**: tap to start, then turn the watch like a steering wheel.
   Speed is automatic. Race five rivals over three laps, then tap to generate a
   new circuit. Tap during the race to pause or resume.
-- **SPRINGEN**: every ride starts with a random horse and continues until a miss,
+- **GALOP!**: every ride starts with a random horse and continues until a miss,
   including during timed breaks.
   The gallop speeds up after every clear, reaching triple speed after 30.
   The first background is random. Each ride advances through day, rain and sunset.
@@ -199,7 +199,7 @@ the practice timer.
 
 The soundtracks are dreamy underwater synths for KNIKKERS
 (including the timed break), soft electronic plucks for ECHO, a marimba groove
-for HOOPS and SPRINGEN, breezy bossa nova for FLAPPY BIRD, and chiptune for GRAND PRIX.
+for HOOPS and GALOP!, breezy bossa nova for FLAPPY BIRD, and chiptune for GRAND PRIX.
 ECHO plays its loop while waiting to start or retry, so the memory tones stay clear.
 **GELUID** controls the volume of both effects and music.
 
@@ -267,7 +267,7 @@ Memory strategy:
 - Speech output block: **440 bytes**, plus four 220-frame I2S DMA buffers,
   task stacks, and codec/driver allocations.
 - Word clips and arcade effects are read directly from mapped flash. The six arcade
-  loops and six announcements share the separate 2 MiB music partition.
+  loops and seven announcements share the separate 2 MiB music partition.
 
 This deliberately uses a shadow framebuffer instead of implementing per-widget
 invalidation in the first version. It makes unchanged pixels cheap to transmit
@@ -357,7 +357,7 @@ ElevenLabs Sound Effects and Music prompts. With `ffmpeg` installed and
 ```sh
 .venv/bin/python tools/make_game_audio.py                          # generate missing assets
 .venv/bin/python tools/make_game_audio.py --only maze_loop --force   # replace the KNIKKERS loop
-.venv/bin/python tools/make_game_audio.py --only horse_loop --force  # replace the Springen loop
+.venv/bin/python tools/make_game_audio.py --only horse_loop --force  # replace the Galop! loop
 ```
 
 The script writes 22.05 kHz mono PCM16 effects and 11.025 kHz mono µ-law music
@@ -376,7 +376,7 @@ the mixes with the existing announcer:
 Include `--only race_announce` to regenerate the voice as well.
 
 Use `.venv/bin/python tools/make_game_audio.py --announcements --force` to
-regenerate the Dutch break announcement and five game names with ElevenLabs.
+regenerate the Dutch break announcement and six game names with ElevenLabs.
 
 ## Provenance
 

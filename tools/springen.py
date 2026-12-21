@@ -1,4 +1,4 @@
-"""Alpine Springen artwork on the same 233×233 grid as the other arcade games."""
+"""Alpine artwork for Galop! on the same 233×233 grid as the other arcade games."""
 import math
 import random
 

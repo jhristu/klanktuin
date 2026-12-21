@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 LABEL_FONT = ROOT / "content/fonts/Nunito[wght].ttf"
 PICKER = {"KNIKKERS": "maze", "ECHO": "echo", "HOOPS": "hoops", "FLAPPY BIRD": "flappy",
-          "GRAND PRIX": "race", "SPRINGEN": "horse"}
+          "GRAND PRIX": "race", "GALOP!": "horse"}
 LABELS = ["KLANKTUIN", "LUISTER", "LEES", "BOUW", "GELUID", "OPNIEUW",
           "KIES SPEL", "SLAPEN", "VERDER", "GELUID UIT", "GEEN GELUID", "PROBEER OPNIEUW", "LICHT",
           "SPEELTUIN", *PICKER, "SPEELPAUZE",
@@ -363,7 +363,8 @@ def build(out, review_wavs=False):
                      ("echoAnnouncementClip", "announce_echo"),
                      ("hoopsAnnouncementClip", "announce_hoops"),
                      ("flappyAnnouncementClip", "announce_flappy"),
-                     ("grandPrixAnnouncementClip", "announce_grand_prix"))
+                     ("grandPrixAnnouncementClip", "announce_grand_prix"),
+                     ("horseAnnouncementClip", "announce_horse"))
     audio_dir = ROOT / "content/game_audio"
     effect_limits = {"race_lap": 1.5, "race_final_lap": 3, "race_finish": 1.5}
     game_clips = {symbol: clip((audio_dir / f"{name}.pcm").read_bytes(),
@@ -518,11 +519,9 @@ def build(out, review_wavs=False):
                         ("clipCount", len(clips)), ("wordCount", len(rows)),
                         ("soundCount", len(m["sounds"])), ("tileCount", len(glyphs))):
         cpp += f"const size_t {name} = {value};\n"
-    cpp += f"const uint16_t chimeClip = {chime};\n"
     cpp += f"const uint32_t assetCrc = 0x{zlib.crc32(blob):08x};\n"
+    cpp += f"const uint16_t chimeClip = {chime};\n"
     cpp += f"const uint16_t beepClip = {beep};\n"
-    springen = next(i for i, word in enumerate(m["words"]) if word["word"] == "springen")
-    cpp += f"const uint16_t horseAnnouncementClip = {word_clips[springen]};\n"
     cpp += "const uint16_t echoClips[4] = {" + ", ".join(map(str, echo_notes)) + "};\n"
     for symbol, index in game_clips.items():
         cpp += f"const uint16_t {symbol} = {index};\n"

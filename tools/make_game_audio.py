@@ -95,6 +95,7 @@ ANNOUNCEMENTS = {
     "announce_hoops": "Hoops!",
     "announce_flappy": "Flappy Bird!",
     "announce_grand_prix": "Grand Prix!",
+    "announce_horse": "Galop!",
 }
 
 
