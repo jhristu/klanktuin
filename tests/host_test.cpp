@@ -1103,10 +1103,16 @@ int main(int argc,char **argv) {
                 } else if (digits==fullSpeed) missedTurbo=true;
             }
             if (cue==raceSkidClip&&!sawOil) {
-                for (int i=0;i<16;++i) assert(race.step(0.025f,0,1)==NoClip);
-                race.draw(gfx);
-                assert(speedReadout()!=fullSpeed);
-                save(gfx,std::string(argv[2])+"/grand-prix-spin.ppm");
+                for (int i=1;i<=42;++i) {
+                    assert(race.step(0.025f,0,1)==NoClip);
+                    race.draw(gfx);
+                    if (i==8 || i==24 || i==32 || i==40)
+                        save(gfx,std::string(argv[2])+"/grand-prix-spin-"+std::to_string(i)+".ppm");
+                    if (i==16) {
+                        assert(speedReadout()!=fullSpeed);
+                        save(gfx,std::string(argv[2])+"/grand-prix-spin.ppm");
+                    }
+                }
                 sawOil=true;
             }
         }

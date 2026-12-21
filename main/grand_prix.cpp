@@ -18,7 +18,7 @@ constexpr int CX = Gfx::CX, Horizon = 190;
 constexpr float Segment = 200, RoadHalf = 2200, CameraHeight = 1000, Depth = 0.84f;
 constexpr float PlayerZ = CameraHeight * Depth;
 constexpr float MaxSpeed = 8800;
-constexpr float SpinTime = 0.8f, BoostTime = 1.5f;
+constexpr float SpinTime = 1.05f, BoostTime = 1.5f;
 enum class Surface { Turbo, Oil };
 struct RoadMark { int start, length; float lane; Surface surface; };
 constexpr RoadMark Marks[] = {
@@ -168,8 +168,12 @@ struct CarView {
     }
 };
 
+void cockpit(const CarView &shape, const Ramp &paint);
+void spoiler(const CarView &shape, const Ramp &paint, float wing);
+void diffuser(const CarView &shape);
+
 void car(Gfx &g, float x, float bottom, float width, int livery, float yaw = 0,
-         float wing = 0, bool spinning = false) {
+         float wing = 0) {
     if (x + width < 0 || x - width >= Gfx::W || bottom - width * 0.63f >= Gfx::H) return;
     const auto &paint = Liveries[livery];
     if (width < 14) {
@@ -177,14 +181,8 @@ void car(Gfx &g, float x, float bottom, float width, int livery, float yaw = 0,
         g.fillRect(int(x - width / 2), int(bottom - width / 3) + 2, int(width), 2, Ink);
         return;
     }
-    const float sine = std::sin(yaw), cosine = std::cos(yaw);
-    // Pivot a spin about the cockpit instead of swinging the nose around the rear axle.
-    if (spinning) {
-        x -= width * 0.44f * sine;
-        bottom -= width * 0.14f * (1-cosine);
-    }
-    const CarView shape{{g, x, bottom, width / 64}, sine, cosine};
-    const int side = sine < 0 ? -1 : 1;
+    const CarView shape{{g, x, bottom, width / 64}, std::sin(yaw), std::cos(yaw)};
+    const int side = yaw < 0 ? -1 : 1;
     constexpr int RearAxle = 4, Engine = 16, Cockpit = 28, FrontAxle = 56;
     shape.face({{-34,-2}, {-26,-7,16}, {24,-7,16}, {36,-2}, {29,2}, {-28,2}}, rgb(31, 35, 44));
     shape.box(-24, -26, 24, -23, Steel, FrontAxle);
@@ -217,27 +215,25 @@ void car(Gfx &g, float x, float bottom, float width, int livery, float yaw = 0,
                 {8,-24,Engine}, {16,-21,Engine}, {19,-12,RearAxle}, {13,-4}, {-13,-4}}, paint.base);
     shape.face({{-19,-12,RearAxle}, {-16,-21,Engine}, {-6,-23,Engine}, {-10,-14,RearAxle}}, paint.light);
     shape.face({{8,-24,Engine}, {16,-21,Engine}, {19,-12,RearAxle}, {12,-7}, {10,-16,RearAxle}}, paint.shade);
+    cockpit(shape, paint);
+    spoiler(shape, paint, wing);
+    diffuser(shape);
+}
+
+void cockpit(const CarView &shape, const Ramp &paint) {
+    constexpr int Cockpit = 28;
     shape.face({{-7,-25}, {-6,-35}, {-3,-39}, {3,-39}, {7,-35}, {8,-25}}, Ink, Cockpit);
     shape.face({{-5,-35}, {-3,-38}, {3,-38}, {5,-35}}, paint.light, Cockpit);
     shape.box(-5, -35, 4, -33, Smoke, Cockpit);
-    // Repaint the nose in front of the cockpit on the reverse half of a spin.
-    if (cosine < 0) {
-        shape.face({{-13,-21,16}, {-6,-31,56}, {6,-31,56}, {13,-21,16},
-                    {8,-15,16}, {-8,-15,16}}, paint.base);
-        shape.face({{-5,-26,20}, {5,-26,20}, {3,-30,56}, {-3,-30,56}}, White);
-        for (int wheel : {-24, 24}) {
-            shape.box(wheel-6,-32,wheel+6,-18,Ink,FrontAxle);
-            shape.box(wheel-4,-30,wheel+4,-28,Steel,FrontAxle);
-        }
-        shape.box(-30,-25,30,-20,paint.shade,FrontAxle);
-        shape.box(-29,-25,29,-23,paint.light,FrontAxle);
-        return;
-    }
+}
+
+void spoiler(const CarView &shape, const Ramp &paint, float wing) {
     // Fold the wing down to a single bright edge under boost.
     const int lift = int(std::lround(wing*4));
     shape.box(-22, -21, -19, -16, Steel);
     shape.box(19, -21, 22, -16, Ink);
-    if (yaw != 0) {
+    if (shape.sine != 0) {
+        const int side = shape.sine < 0 ? -1 : 1;
         const int tip = side * 26;
         const int farTip = side * 23;
         shape.face({{tip,-21+lift}, {farTip,-24+lift,13}, {farTip,-20,13}, {tip,-17}}, paint.base);
@@ -248,11 +244,98 @@ void car(Gfx &g, float x, float bottom, float width, int livery, float yaw = 0,
         shape.box(-20, -20+lift, 20, -18, paint.base);
         for (int xMark : {-15, 8}) shape.box(xMark, -20+lift, xMark + 7, -18, White);
     } else shape.box(-26, -18, 26, -16, Gold);
+}
+
+void diffuser(const CarView &shape) {
     shape.face({{-18,-10}, {-13,-14}, {13,-14}, {18,-10}, {14,-5}, {-14,-5}}, Ink);
     shape.box(-12, -12, 12, -10, Steel);
     shape.box(-4, -10, 4, -7, Red);
     shape.box(-2, -10, 2, -9, White);
     for (int xFin : {-9, -4, 3, 8}) shape.box(xFin, -6, xFin + 1, -3, Steel);
+}
+
+void spinOut(Gfx &g, float t, int direction, int livery) {
+    // A quick breakaway, a broad sideways slide, then a short countersteer.
+    const float arc = std::sin(3.141593f*t);
+    const float slide = direction * arc * std::cos(4.4f*t);
+    const int cx = CX + int(54*slide), cy = Horizon + CX - 20 - int(14*arc);
+    const float yaw = direction * 6.283185f * (t + 0.12f*arc);
+    const float s = std::sin(yaw), c = std::cos(yaw);
+    const auto &paint = Liveries[livery];
+    for (int side : {-1, 1}) {
+        int last = cx + side*42;
+        for (int y=cy; y<Gfx::H; y+=3) {
+            const float offset = (y-cy)*0.024f;
+            const int x = cx + side*42 + int(arc*44*std::sin(offset-direction*3*t));
+            span(g, y, std::min(last,x)-5, std::max(last,x)+5, Ink);
+            g.fillRect(x-5,y+1,10,2,Ink);
+            last = x;
+        }
+        for (int i=0; i<5; ++i) {
+            const float age = 2*t + i/5.0f;
+            const float p = age-int(age);
+            const int x = cx + side*int(50 + 68*p), y = cy - int(24*p) + (i%3)*5;
+            const int radius = int(arc*(13-9*p));
+            if (radius < 2) continue;
+            pixelui::chamfer(g,x-radius,y-radius,2*radius,2*radius,radius/2,Smoke);
+            g.hline(x-radius/2,y-radius+1,radius,White);
+        }
+    }
+    // Keep the chase camera's scale and rotate around the cockpit, 28 units
+    // ahead of the rear wing. Use the regular car for the entry and recovery.
+    constexpr float scale = 142.0f/64;
+    const float x = cx - 28*scale*s, bottom = cy + 9*scale*c;
+    if (c > 0.95f) {
+        car(g,x,bottom,142,livery,std::atan2(s,c));
+        return;
+    }
+    const CarView view{{g,x,bottom,scale},s,c};
+    const int side = s < 0 ? -1 : 1;
+    view.face({{-30,1}, {30,1}, {29,-18,60}, {19,-22,69}, {-19,-22,69}, {-29,-18,60}},
+              rgb(31,35,44));
+    // Tyre tread faces the camera, with a faceted sidewall exposed as it turns.
+    const auto tyre = [&](int sign, bool front) {
+        const int u = sign*24, z = front ? 55 : 9, v = front ? -26 : -12;
+        const int r = front ? 8 : 10, w = front ? 6 : 8;
+        const int edge = u + side*w;
+        const int dz = c < 0 ? r : -r;
+        const int y = v - dz/3;
+        view.face({{u-w,y-r+3},{u-w+3,y-r},{u+w-3,y-r},{u+w,y-r+3},
+                   {u+w,y+r-3},{u+w-3,y+r},{u-w+3,y+r},{u-w,y+r-3}},Ink,z+dz);
+        view.box(u-w+2,y-r+4,u-w+5,y+r-3,rgb(60,66,77),z+dz);
+        view.box(u-w+4,y-r+2,u+w-3,y-r+4,Steel,z+dz);
+        view.face({{edge,v-r+5,-r},{edge,v-r+1,-5},{edge,v-r-2,5},{edge,v-r+1,r},
+                   {edge,v+r-7,r},{edge,v+r-2,5},{edge,v+r+1,-5},{edge,v+r-1,-r}},Ink,z);
+        view.face({{edge,v-3,-5},{edge,v-6,1},{edge,v-4,5},{edge,v+2,5},
+                   {edge,v+5,-1},{edge,v+4,-5}},Steel,z);
+        view.face({{edge,v-2,-2},{edge,v-3,2},{edge,v+1,2},{edge,v+2,-2}},Ink,z);
+    };
+    const auto nose = [&] {
+        view.face({{-12,-27,34},{12,-27,34},{5,-28,68},{-5,-28,68}},paint.base);
+        view.face({{-5,-28,68},{5,-28,68},{5,-25,68},{-5,-25,68}},paint.shade);
+        view.face({{-3,-27,34},{3,-27,34},{2,-28,68},{-2,-28,68}},White);
+        view.face({{-27,-25,62},{27,-25,62},{29,-27,71},{-29,-27,71}},paint.light);
+        view.box(-29,-27,29,-23,paint.shade,71);
+    };
+    tyre(-side,false);
+    tyre(-side,true);
+    if (c < 0) spoiler(view,paint,0);
+    else nose();
+    const int edge = side*18;
+    view.face({{-18,-16,6},{18,-16,6},{18,-26,39},{-18,-26,39}},paint.base);
+    view.face({{edge,-16,6},{edge,-26,39},{edge,-23,46},{edge,-17,46},
+               {edge,-7,8}},paint.shade);
+    view.face({{edge,-16,6},{edge,-26,39},{edge,-23,46},{edge,-12,12}},paint.base);
+    view.face({{edge,-16,6},{edge,-26,39},{edge,-24,39},{edge,-14,6}},paint.light);
+    view.face({{-18,-16,6},{-7,-30,28},{7,-30,28},{18,-16,6},{13,-4},{-13,-4}},paint.base);
+    view.face({{-18,-16,6},{-7,-30,28},{-4,-28,28},{-11,-13,6}},paint.light);
+    const float hx = x + 28*scale*s, hy = bottom - 9*scale*(c-1);
+    cockpit({{g,hx,hy,scale},0,1},paint);
+    if (c >= 0) diffuser(view);
+    tyre(side,false);
+    tyre(side,true);
+    if (c >= 0) spoiler(view,paint,0);
+    else nose();
 }
 
 int wrap(int x, int period) { return (x % period + period) % period; }
@@ -980,9 +1063,12 @@ void GrandPrix::draw(Gfx &g) const {
     constexpr float MaxCarYaw = 0.21f; // About 12 degrees at full steering lock.
     const int carX = CX + int(std::lround(steer_ * 24));
     const float carTurn = std::clamp(steer_ + rebound_ * 0.65f, -1.0f, 1.0f);
-    const float yaw = carTurn * MaxCarYaw + 6.2831853f * spin_ / SpinTime;
     const float wing = std::min(1.0f, std::min(boost_, BoostTime-boost_) / 0.16f);
-    car(g, carX, Horizon + CX, 142, Rivals, yaw, wing, spin_ > 0);
+    if (spin_ > 0) {
+        spinOut(g, 1-spin_/SpinTime, lane_ < 0 ? 1 : -1, Rivals);
+    } else {
+        car(g, carX, Horizon + CX, 142, Rivals, carTurn * MaxCarYaw, wing);
+    }
     if (phase_ == Phase::Racing && !paused_) {
         const int wheel = CX + int(steer_ * 48);
         pixelui::chamfer(g,CX-60,432,120,18,4,Ink);
