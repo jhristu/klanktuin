@@ -1,5 +1,5 @@
-// Road projection and race structure adapted from
-// PartiallyFrozen/tilt-a-tron (games/racer/racer.c and tools/make_sprites.py).
+// Road projection and race structure adapted from PartiallyFrozen's
+// games/racer/racer.c and tools/make_sprites.py.
 // Distributed under LICENSE.upstream.
 #include "grand_prix.h"
 #include "pixel_ui.h"

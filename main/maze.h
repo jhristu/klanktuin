@@ -4,7 +4,7 @@
 
 namespace kt {
 
-// Native RGB565 adaptation of Tilt-a-tron's Marble Maze (MIT; see LICENSE.upstream).
+// Native RGB565 adaptation of Marble Maze (MIT; see LICENSE.upstream).
 class Maze {
 public:
     explicit Maze(uint32_t best = 0) : best_(best) {}

@@ -1,4 +1,4 @@
-// Echo and Hoops adapt the games in PartiallyFrozen/tilt-a-tron (LICENSE.upstream).
+// Echo and Hoops adapt games by PartiallyFrozen (LICENSE.upstream).
 // Flappy Bird uses newly drawn artwork and a short, forgiving course for the watch.
 #include "arcade.h"
 #include "arcade_art.h"

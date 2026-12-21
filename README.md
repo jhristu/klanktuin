@@ -47,6 +47,5 @@ Klanktuin replaces the firmware on the **Waveshare ESP32-S3-Touch-AMOLED-1.75**
 with 32 MiB flash. The [setup guide](docs/guide.md) covers USB installation,
 controls, break timers and the optional Gemini voice tutor.
 
-For development, see [AGENTS.md](AGENTS.md). Klanktuin uses
-[Tilt-a-tron code](LICENSE.upstream) and Twemoji artwork (CC BY 4.0).
-See [credits](content/PROVENANCE.md) for the artwork and recordings.
+See [AGENTS.md](AGENTS.md) for development notes and [credits](content/PROVENANCE.md)
+for the recordings and Twemoji artwork (CC BY 4.0).

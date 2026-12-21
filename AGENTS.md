@@ -58,8 +58,8 @@ bash idf.sh build
 
 `idf.sh` generates the content with the pinned Pillow environment, then runs
 ESP-IDF using its own Python environment. Builds go into `build-idf/`.
-Dependencies are pinned in `dependencies.lock`. No Tilt-a-tron checkout,
-ElevenLabs key, network speech service, or runtime filesystem is needed to play.
+Dependencies are pinned in `dependencies.lock`. The build uses the bundled
+assets and requires no ElevenLabs key.
 
 Artifacts:
 
@@ -383,7 +383,7 @@ regenerate the Dutch break announcement and six game names with ElevenLabs.
 
 ## Provenance
 
-Board and renderer code originate in Tilt-a-tron. `UPSTREAM.json` records the
+Board and renderer code are by PartiallyFrozen. `UPSTREAM.json` records the
 upstream revision and hashes of imported code; `LICENSE.upstream` retains its
 MIT license. Some imported game content may come from local changes on top of
 that revision. `tools/import_upstream.py` documents the one-time extraction and

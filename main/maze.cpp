@@ -1,4 +1,4 @@
-// Maze generation and rolling physics adapted from PartiallyFrozen/tilt-a-tron,
+// Maze generation and rolling physics adapted from PartiallyFrozen's
 // games/maze/maze.c. Distributed under LICENSE.upstream.
 #include "maze.h"
 #include "arcade_art.h"

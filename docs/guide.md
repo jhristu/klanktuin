@@ -6,8 +6,8 @@ You need a **Waveshare ESP32-S3-Touch-AMOLED-1.75** with **32 MiB flash**,
 a USB data cable, Python 3, and ESP-IDF
 5.5.5 for the ESP32-S3. Set `IDF_PATH` if ESP-IDF is outside `~/esp/esp-idf`.
 
-**Back up any Tilt-a-tron games and settings first.** Installation replaces
-Tilt-a-tron and changes the flash layout. All updates require USB.
+**Back up your games and settings first.** Installation replaces the existing
+firmware and changes the flash layout. All updates require USB.
 
 Connect the watch. From the repository root, run these commands with your
 serial port in place of `/dev/cu.usbmodem1101`:

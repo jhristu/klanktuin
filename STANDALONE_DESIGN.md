@@ -11,7 +11,7 @@
 ## Recommendation
 
 Build a dedicated ESP-IDF application for the existing Waveshare
-ESP32-S3-Touch-AMOLED-1.75. Reuse Tilt-a-tron's board drivers and initially its
+ESP32-S3-Touch-AMOLED-1.75. Reuse the existing board drivers and initially the
 display pipeline. Statically link Klanktuin, replace the package loader with
 flash-resident assets, and give speech its own streaming playback service.
 
@@ -19,14 +19,14 @@ The main benefits are content capacity, predictable audio, faster startup, and
 control over presentation. Removing the launcher alone will not deliver these.
 There is no reason to replace ESP-IDF, FreeRTOS, or the working panel driver.
 
-This design is based on the source in `/Users/jhristu/workspace/tilt-a-tron`,
+This design is based on the original firmware source,
 inspected on 2026-11-08. Sizes below are local artifact sizes or calculations,
 not measurements of device performance. No firmware was built or flashed for
 this assessment.
 
 ## 1. What is actually limiting the current game?
 
-Paths in this section are relative to the Tilt-a-tron repository.
+Paths in this section are relative to the original firmware repository.
 
 | Finding | Evidence | Consequence |
 | --- | --- | --- |
@@ -192,7 +192,7 @@ versioned compatibility manifest. Activate a fully verified firmware/content
 pair atomically and retain the old pair for rollback. A single overwritten
 asset partition would make firmware rollback unreliable.
 
-The first transition from Tilt-a-tron requires a USB flash with the new partition
+The first installation requires a USB flash with the new partition
 layout and an explicit settings migration/reset policy. Subsequent updates can
 use normal app-slot OTA. Enable Wi-Fi only in a parent-invoked update mode.
 
@@ -302,6 +302,6 @@ Initial engineering targets, to confirm or revise after baseline measurement:
 4. **Improve glyphs/pictures and partial redraw:** clearer letters and less work.
 5. **Reduce idle activity and tune power:** measure before claiming battery gains.
 
-Raising the package limit and fixing speech sequencing are also possible inside
-Tilt-a-tron. Standalone is most worthwhile if Klanktuin is becoming a dedicated
+The original firmware could also raise the package limit and fix speech
+sequencing. Standalone is most worthwhile if Klanktuin is becoming a dedicated
 learning device with its own content lifecycle, typography, and interaction model.

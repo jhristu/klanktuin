@@ -71,8 +71,8 @@ def main():
                     words=words)
     (ROOT / "content/manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     revision = subprocess.check_output(["git", "-C", str(src), "rev-parse", "HEAD"], text=True).strip()
-    (ROOT / "UPSTREAM.json").write_text(json.dumps(dict(repository="https://github.com/PartiallyFrozen/tilt-a-tron",
-        revision=revision, imported_file_sha256=hashes), indent=2) + "\n")
+    metadata = dict(revision=revision, imported_file_sha256=hashes)
+    (ROOT / "UPSTREAM.json").write_text(json.dumps(metadata, indent=2) + "\n")
     print(f"Imported board/renderer and {len(words)} words. Build no longer depends on {src}.")
 
 

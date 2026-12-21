@@ -88,25 +88,7 @@ playback uses ffplay, so device startup latency can differ from the watch.
 
 ## Install on the watch
 
-**Requires firmware built with game API 1.4.** Klanktuin is in `FACTORY_GAMES`, so
-a firmware flash installs it on first start:
-
-```sh
-./idf.sh build
-./idf.sh -p /dev/cu.usbmodem* flash monitor   # macOS / Linux
-```
-
-On Windows use `.\update.ps1 -Usb` after building. The game can also be installed
-on its own, without a firmware rebuild, once API 1.4 firmware is running:
-
-```sh
-python tools/mktat.py games/klanktuin
-tiltatron-manager install build/klanktuin.tat
-```
-
-Verify sound clarity and touch targets on the actual watch before handing it to a
-child. The first boot after flashing writes the factory games to storage, which can
-take a few seconds.
+See the [installation guide](../docs/guide.md).
 
 ## Audio and art provenance
 

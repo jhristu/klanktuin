@@ -1,5 +1,4 @@
 {
-  "repository": "https://github.com/PartiallyFrozen/tilt-a-tron",
   "revision": "7fba6731300c359509c5768e314fb27b97be8529",
   "imported_file_sha256": {
     "components/board/display.c": "01ab9e76df9043a6dd00df308b534bc7ad625dadcf879298944606e1ccf0cd6c",
