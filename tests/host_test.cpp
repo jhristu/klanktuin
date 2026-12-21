@@ -1092,12 +1092,15 @@ int main(int argc,char **argv) {
         race.start(seed);
         race.tap();
         for (int i=0;i<121;++i) race.step(0.025f,0,1);
+        int boosts=0;
         for (int frame=0;frame<520;++frame) {
             const auto cue=race.step(0.025f,0,1);
+            if (cue==raceTurboClip) ++boosts;
             if (frame==212) {
                 race.draw(gfx);
                 const auto digits=speedReadout();
                 if (std::find(digits.begin(),digits.end(),kt::seaside::sun)!=digits.end()) {
+                    assert(boosts==1);
                     if (!sawTurbo) save(gfx,std::string(argv[2])+"/grand-prix-turbo.ppm");
                     sawTurbo=true;
                 } else if (digits==fullSpeed) missedTurbo=true;
@@ -1170,7 +1173,7 @@ int main(int argc,char **argv) {
     for (int frame=0;frame<55*40&&arcade.keepAwake();++frame) {
         arcade.step(0.025f,frame<80?0.34f:0.0f,1.0f);
         const auto cue=arcade.takeSound();
-        if (cue!=NoClip&&cue!=beepClip&&cue!=raceSkidClip) {
+        if (cue!=NoClip&&cue!=beepClip&&cue!=raceSkidClip&&cue!=raceTurboClip) {
             assert(completedLaps<std::size(expectedLapCues));
             assert(cue==expectedLapCues[completedLaps++]);
             assert(arcade.keepAwake()==(cue!=raceFinishClip));

@@ -58,6 +58,7 @@ extern const uint16_t raceLapClip;
 extern const uint16_t raceFinalLapClip;
 extern const uint16_t raceFinishClip;
 extern const uint16_t raceSkidClip;
+extern const uint16_t raceTurboClip;
 // Loops and arcade announcements share the "music" data partition above the 16 MiB boot window.
 extern const Clip musicClips[];
 extern const size_t musicClipCount;

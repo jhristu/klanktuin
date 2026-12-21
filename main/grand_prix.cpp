@@ -254,6 +254,22 @@ void diffuser(const CarView &shape) {
     for (int xFin : {-9, -4, 3, 8}) shape.box(xFin, -6, xFin + 1, -3, Steel);
 }
 
+void turboRush(Gfx &g, float elapsed, float strength) {
+    // Rays accelerate away from the vanishing point. Leave the racing line clear.
+    for (int side : {-1, 1}) {
+        for (int i = 0; i < 13; ++i) {
+            const float phase = elapsed * (2.4f + 0.3f*(i%4)) + i*0.618f + side*0.23f + 1;
+            const float t = phase - int(phase);
+            const int near = 97 + int(153*t*t);
+            const int far = near + int((20 + 51*t)*strength);
+            const float slope = -0.5f + i*0.155f;
+            const int y = Horizon + int(far*slope);
+            fillFace(g, {{CX + side*near, Horizon + int(near*slope)},
+                         {CX + side*far, y-2}, {CX + side*far, y+2}}, i%3 ? White : Gold);
+        }
+    }
+}
+
 void spinOut(Gfx &g, float t, int direction, int livery) {
     // A quick breakaway, a broad sideways slide, then a short countersteer.
     const float arc = std::sin(3.141593f*t);
@@ -881,6 +897,7 @@ uint16_t GrandPrix::step(float dt, float xTilt, float yTilt) {
         if (!overlap(previousLane - mark.lane, sideways, 0.29f, enter, leave)) continue;
         if (mark.surface == Surface::Turbo && boost_ == 0) {
             boost_ = BoostTime;
+            if (lapCueTime_ == 0) sound = raceTurboClip;
         } else if (mark.surface == Surface::Oil && spin_ == 0) {
             boost_ = 0;
             spin_ = SpinTime;
@@ -1063,11 +1080,20 @@ void GrandPrix::draw(Gfx &g) const {
     constexpr float MaxCarYaw = 0.21f; // About 12 degrees at full steering lock.
     const int carX = CX + int(std::lround(steer_ * 24));
     const float carTurn = std::clamp(steer_ + rebound_ * 0.65f, -1.0f, 1.0f);
-    const float wing = std::min(1.0f, std::min(boost_, BoostTime-boost_) / 0.16f);
+    const float elapsed = BoostTime - boost_;
+    const float wing = std::min(1.0f, std::min(boost_, elapsed) / 0.16f);
+    if (boost_ > 0) turboRush(g, elapsed, wing);
     if (spin_ > 0) {
         spinOut(g, 1-spin_/SpinTime, lane_ < 0 ? 1 : -1, Rivals);
     } else {
-        car(g, carX, Horizon + CX, 142, Rivals, carTurn * MaxCarYaw, wing);
+        car(g, carX, Horizon + CX - 12*wing, 142 - 14*wing, Rivals, carTurn * MaxCarYaw, wing);
+    }
+    if (boost_ > 0) {
+        const Shape flame{g, float(carX), Horizon + CX - 12*wing - 13, wing};
+        const int tip = 39 + int(elapsed*95)%13;
+        flame.face({{-13,0},{13,0},{8,24},{0,tip},{-8,24}},rgb(255,94,12));
+        flame.face({{-10,0},{10,0},{0,tip-9}},Gold);
+        flame.face({{-6,0},{6,0},{0,20}},White);
     }
     if (phase_ == Phase::Racing && !paused_) {
         const int wheel = CX + int(steer_ * 48);
@@ -1080,7 +1106,7 @@ void GrandPrix::draw(Gfx &g) const {
 
     char text[32];
     panel(g, 123, 24, 220, 26, track.accent);
-    g.textCentered(CX, 37, "GRAND PRIX", White, 3, true);
+    g.textCentered(CX, 37, boost_ > 0 ? ">> TURBO <<" : "GRAND PRIX", boost_ > 0 ? Gold : White, 3, true);
     panel(g, 91, 52, 84, 46, Gold);
     panel(g, 177, 52, 112, 46, track.accent);
     panel(g, 291, 52, 84, 46, track.accent);

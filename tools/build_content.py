@@ -396,6 +396,22 @@ def build(out, review_wavs=False):
         skid.append(round(envelope * (4200 * math.sin(phase) + 2300 * math.sin(1.09 * phase)
                                       + 950 * math.sin(3 * phase))))
     game_clips["raceSkidClip"] = clip(struct.pack(f"<{count}h", *skid), OUTPUT_RATE, "Pcm16")
+    # Turbo spool: rising exhaust harmonics, turbine whistle and a rush of air.
+    rev = []
+    phase = air = 0.0
+    noise = 17
+    count = round(.94 * OUTPUT_RATE)
+    for i in range(count):
+        t = i / OUTPUT_RATE
+        p = i / (count - 1)
+        phase += math.tau * (125 + 345 * (1 - math.exp(-4*p))) / OUTPUT_RATE
+        noise = (1664525 * noise + 1013904223) & 0xffffffff
+        air += .45 * (noise / 2147483648 - 1 - air)
+        engine = 6000 * math.sin(phase) + 3600 * math.sin(2*phase) + 1800 * math.sin(3*phase)
+        whistle = 2600 * math.sin(phase*4.25)
+        envelope = min(1, t/.015, (1-p)/.42)
+        rev.append(round(envelope * (engine + whistle + 10000 * air * (1-p))))
+    game_clips["raceTurboClip"] = clip(struct.pack(f"<{count}h", *rev), OUTPUT_RATE, "Pcm16")
     # A bright pickup arpeggio over a rising, fluttering rocket whoosh.
     turbo = []
     phase = 0.0
