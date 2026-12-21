@@ -512,6 +512,11 @@ int main(int argc,char **argv) {
     assert(changedPixels()==0);
     ui.draw(m,settings,1000,72,PowerState::Usb);
     assert(changedPixels()==0); // USB without charging keeps the bolt but stops the fill.
+    settings.wifiConnected=true;
+    ui.draw(m,settings,0,72,PowerState::Charging);
+    assert(changedPixels()>0);
+    save(gfx,std::string(argv[2])+"/menu-wifi.ppm");
+    settings.wifiConnected=false;
     ui.draw(m,settings,1000,72,PowerState::Battery);
     assert(std::equal(menuWithoutCharging.begin(),menuWithoutCharging.end(),gfx.pixels()));
     // Both timing rows use the watch's touch targets and independently drive the transition.

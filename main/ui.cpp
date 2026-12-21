@@ -274,13 +274,30 @@ void Ui::playBackground(Mode mode) {
     g_.clear(modeColors[int(mode)]);
     g_.fillCircle(233,233,225,canvas);
 }
-void Ui::batteryStatus(int percent, PowerState power, int64_t now) {
+void Ui::batteryStatus(int percent, PowerState power, int64_t now, bool wifiConnected) {
     char text[5] = "--";
     if(percent>=0&&percent<=100)std::snprintf(text,sizeof(text),"%d%%",percent);
 
     constexpr int y=99, iconWidth=31, gap=8, scale=2;
     const int textWidth=wc::Gfx::textWidth(text,scale);
-    const int x=233-(iconWidth+gap+textWidth)/2;
+    const int x=233-(iconWidth+gap+textWidth)/2+(wifiConnected?17:0);
+    if(wifiConnected) {
+        // Two arcs and the signal dot, aligned with the battery gauge.
+        const int cx=x-23,cy=y+6;
+        for(int dy=-16;dy<=3;++dy)for(int dx=-13;dx<=13;++dx) {
+            int hits=0;
+            for(int sy=0;sy<4;++sy)for(int sx=0;sx<4;++sx) {
+                const float px=dx+(sx+.5f)*.25f,py=dy+(sy+.5f)*.25f;
+                const float r2=px*px+py*py;
+                if(r2<7||(-py>.76f*std::abs(px)&&
+                   ((r2>=30&&r2<73)||(r2>=132&&r2<210))))++hits;
+            }
+            if(!hits)continue;
+            auto &dst=g_.pixels()[(cy+dy)*wc::Gfx::W+cx+dx];
+            dst=blend(dst,focus,unsigned(hits*255/16));
+        }
+        g_.markDirty(cx-13,cy-16,27,20);
+    }
     const bool pluggedIn=power!=PowerState::Battery;
     g_.fillRect(x+28,y-3,4,6,pluggedIn?ink:muted);
     if(pluggedIn) {
@@ -346,7 +363,7 @@ void Ui::draw(const Model &m,const Settings &s,int64_t now,int batteryPercent,
     if (m.screen == Screen::Menu) {
         menuBackground();
         label(Title,233,55,ink);
-        batteryStatus(batteryPercent,power,now);
+        batteryStatus(batteryPercent,power,now,s.wifiConnected);
         menuKey(moreX,moreY,44,28,cream);
         for(int dx:{-9,0,9})g_.fillCircle(moreX+dx,moreY,2,ink);
         constexpr Label rows[menuCount] = {Sound,Brightness,Again,Sleep,Resume};

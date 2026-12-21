@@ -6,7 +6,7 @@
 namespace kt {
 enum class ArcadeGame;
 enum class PowerState { Battery, Usb, Charging };
-struct Settings { int volume = 2, brightness = 2; bool audioOk = true; };
+struct Settings { int volume = 2, brightness = 2; bool audioOk = true, wifiConnected = false; };
 enum class UiAction { None, Volume, Brightness, Sleep, TimingChanged };
 class Ui {
 public:
@@ -30,7 +30,7 @@ private:
     void letter(int tile, int cx, int cy, int width);
     void picture(int id, int cx, int cy);
     void speaker(int cx, int cy, wc::Color ink);
-    void batteryStatus(int percent, PowerState power, int64_t now);
+    void batteryStatus(int percent, PowerState power, int64_t now, bool wifiConnected);
     void drawTiming(const SessionTiming &);
     void playBackground(Mode mode);
     void playCard(int cx, int cy, int w, int h, wc::Color fill, wc::Color border = 0,
