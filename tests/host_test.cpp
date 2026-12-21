@@ -650,5 +650,6 @@ int main(int argc,char **argv) {
         }
     }
     std::free(gfx.pixels());
-    std::puts("PASS: all 250 words, audio decoding, native UI, break timing and six arcade games.");
+    std::printf("PASS: all %zu words, audio decoding, native UI, break timing and six arcade games.\n",
+                wordCount);
 }

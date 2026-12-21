@@ -905,8 +905,9 @@
   "arm": {
     "model": "eleven_v4",
     "language": "nl",
-    "text": "arm",
-    "seed": 0
+    "text": "Dit is mijn arm.",
+    "seed": 0,
+    "clip_start_seconds": 0.73
   },
   "vinger": {
     "model": "eleven_v4",
@@ -1501,6 +1502,607 @@
     "model": "eleven_v4",
     "language": "nl",
     "text": "oranje",
+    "seed": 0
+  },
+  "mama": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "mama",
+    "seed": 0
+  },
+  "papa": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "papa",
+    "seed": 0
+  },
+  "baby": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "baby",
+    "seed": 0
+  },
+  "broer": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "broer",
+    "seed": 0
+  },
+  "zus": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "zus",
+    "seed": 0
+  },
+  "gezin": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "gezin",
+    "seed": 0
+  },
+  "meester": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "meester",
+    "seed": 0
+  },
+  "dokter": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "dokter",
+    "seed": 0
+  },
+  "vriend": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "vriend",
+    "seed": 0
+  },
+  "hoofd": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "hoofd",
+    "seed": 0
+  },
+  "been": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "been",
+    "seed": 0
+  },
+  "knie": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "knie",
+    "seed": 0
+  },
+  "buik": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "buik",
+    "seed": 0
+  },
+  "rug": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "rug",
+    "seed": 0
+  },
+  "nek": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "nek",
+    "seed": 0
+  },
+  "bruin": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "bruin",
+    "seed": 0
+  },
+  "paars": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "paars",
+    "seed": 0
+  },
+  "roze": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "roze",
+    "seed": 0
+  },
+  "zwart": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "zwart",
+    "seed": 0
+  },
+  "wit": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "wit",
+    "seed": 0
+  },
+  "dag": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "dag",
+    "seed": 0
+  },
+  "nacht": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "nacht",
+    "seed": 0
+  },
+  "avond": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "avond",
+    "seed": 0
+  },
+  "licht": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "licht",
+    "seed": 0
+  },
+  "tafel": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "tafel",
+    "seed": 0
+  },
+  "kast": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "kast",
+    "seed": 0
+  },
+  "muur": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "muur",
+    "seed": 0
+  },
+  "dak": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "dak",
+    "seed": 0
+  },
+  "vloer": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "vloer",
+    "seed": 0
+  },
+  "trap": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "trap",
+    "seed": 0
+  },
+  "tuin": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "tuin",
+    "seed": 0
+  },
+  "kooi": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "kooi",
+    "seed": 0
+  },
+  "vork": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "vork",
+    "seed": 0
+  },
+  "kom": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "kom",
+    "seed": 0
+  },
+  "glas": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "glas",
+    "seed": 0
+  },
+  "fles": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "fles",
+    "seed": 0
+  },
+  "mand": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "mand",
+    "seed": 0
+  },
+  "speelgoed": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "speelgoed",
+    "seed": 0
+  },
+  "pop": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "Dit is mijn pop.",
+    "seed": 0,
+    "clip_start_seconds": 0.64
+  },
+  "knuffel": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "knuffel",
+    "seed": 0
+  },
+  "spel": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "spel",
+    "seed": 0
+  },
+  "kaart": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "kaart",
+    "seed": 0
+  },
+  "brief": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "brief",
+    "seed": 0
+  },
+  "papier": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "papier",
+    "seed": 0
+  },
+  "klas": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "klas",
+    "seed": 0
+  },
+  "feest": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "feest",
+    "seed": 0
+  },
+  "straat": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "straat",
+    "seed": 0
+  },
+  "weg": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "weg",
+    "seed": 0
+  },
+  "dorp": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "dorp",
+    "seed": 0
+  },
+  "stad": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "stad",
+    "seed": 0
+  },
+  "park": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "park",
+    "seed": 0
+  },
+  "markt": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "markt",
+    "seed": 0
+  },
+  "tak": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "tak",
+    "seed": 0
+  },
+  "nest": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "nest",
+    "seed": 0
+  },
+  "vogel": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "vogel",
+    "seed": 0
+  },
+  "vlinder": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "vlinder",
+    "seed": 0
+  },
+  "schildpad": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "schildpad",
+    "seed": 0
+  },
+  "rivier": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "rivier",
+    "seed": 0
+  },
+  "meer": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "meer",
+    "seed": 0
+  },
+  "steen": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "steen",
+    "seed": 0
+  },
+  "zand": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "zand",
+    "seed": 0
+  },
+  "ijsje": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "ijsje",
+    "seed": 0
+  },
+  "fruit": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "fruit",
+    "seed": 0
+  },
+  "groente": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "groente",
+    "seed": 0
+  },
+  "koekje": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "koekje",
+    "seed": 0
+  },
+  "eten": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "eten",
+    "seed": 0
+  },
+  "drinken": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "drinken",
+    "seed": 0
+  },
+  "slapen": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "slapen",
+    "seed": 0
+  },
+  "lezen": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "lezen",
+    "seed": 0
+  },
+  "schrijven": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "schrijven",
+    "seed": 0
+  },
+  "lopen": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "lopen",
+    "seed": 0
+  },
+  "rennen": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "rennen",
+    "seed": 0
+  },
+  "springen": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "springen",
+    "seed": 0
+  },
+  "zwemmen": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "zwemmen",
+    "seed": 0
+  },
+  "dansen": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "dansen",
+    "seed": 0
+  },
+  "zingen": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "zingen",
+    "seed": 0
+  },
+  "lachen": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "lachen",
+    "seed": 0
+  },
+  "huilen": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "huilen",
+    "seed": 0
+  },
+  "zwaaien": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "zwaaien",
+    "seed": 0
+  },
+  "trekken": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "trekken",
+    "seed": 0
+  },
+  "vallen": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "vallen",
+    "seed": 0
+  },
+  "tekenen": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "tekenen",
+    "seed": 0
+  },
+  "gooien": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "gooien",
+    "seed": 0
+  },
+  "vangen": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "vangen",
+    "seed": 0
+  },
+  "wassen": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "wassen",
+    "seed": 0
+  },
+  "bellen": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "bellen",
+    "seed": 0
+  },
+  "kijken": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "kijken",
+    "seed": 0
+  },
+  "luisteren": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "luisteren",
+    "seed": 0
+  },
+  "praten": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "praten",
+    "seed": 0
+  },
+  "blij": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "blij",
+    "seed": 0
+  },
+  "boos": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "boos",
+    "seed": 0
+  },
+  "bang": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "bang",
+    "seed": 0
+  },
+  "ziek": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "ziek",
+    "seed": 0
+  },
+  "moe": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "moe",
+    "seed": 0
+  },
+  "nat": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "nat",
+    "seed": 0
+  },
+  "droog": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "droog",
+    "seed": 0
+  },
+  "koud": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "koud",
+    "seed": 0
+  },
+  "warm": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "warm",
+    "seed": 0
+  },
+  "klein": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "klein",
+    "seed": 0
+  },
+  "groot": {
+    "model": "eleven_v4",
+    "language": "nl",
+    "text": "groot",
     "seed": 0
   }
 }

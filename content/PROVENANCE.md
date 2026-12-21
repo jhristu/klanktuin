@@ -27,7 +27,7 @@ sound is also spoken. Play continues for as long as the child stays. The arrow a
 does swiping right. Swipe left or press **PWR** for the pause menu.
 
 `aa`, `ie`, `oo`, `ee`, `oe`, `eu`, `ui`, `ij`, `ei`, and `sch` are single sound
-tiles. The 250 words are:
+tiles. The original 250 words are:
 
 ```
 vis   sok   pen   kat   zon   maan   boom  mus   aap   fiets
@@ -56,6 +56,12 @@ lepel    bord     beker    blok     kaars    zaag     naald    draad    bank    
 map      radio    fluit    ladder   verf     krijt    kwast    kind     jongen   meisje
 oma      opa      prins    juf      boer     rood     geel     groen    blauw    oranje
 ```
+
+The 100-word expansion (IDs 250–349 in [manifest.json](manifest.json)) uses the
+[Basiswoordenlijst Amsterdamse Kleuters](https://www.lowan.nl/po/lesmateriaal/bak-lijst/)
+as a guide to everyday Dutch. It prioritizes words familiar to ages 5–8 that
+can be pictured and spelled with at most eight tiles. It includes actions and
+descriptions, such as `lezen`, `zwemmen`, `blij`, and `koud`, as well as nouns.
 
 LUISTER draws from all 37 sounds.
 
@@ -119,9 +125,13 @@ All 37 available recordings are stored locally and packaged with the game:
 | `h`, `d`, `r`, `w`, `j`, `l`, `g`, `ee`, `oe`, `eu` |
 | `ui`, `ij`, `ei`, `au`, `ou`, `uu`, `ng`, `nk`, `sch` |
 
-The 250 word pictures are built from
-[Twemoji](https://github.com/jdecked/twemoji) 72x72 PNGs (CC-BY 4.0) in
-[pictures/](pictures/). Letter sprites use Pillow's bundled Aileron font;
+The word pictures in [pictures/](pictures/) use
+[Twemoji](https://github.com/jdecked/twemoji) (CC-BY 4.0) and drawings made for
+Klanktuin. The expansion uses transparent 72×72 PNGs made from original
+Klanktuin drawings, [Twemoji 14.0.2](https://github.com/twitter/twemoji/tree/v14.0.2)
+by Twitter, Inc. and contributors, or composites of the two. The Twemoji
+artwork is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Letter sprites use Pillow's bundled Aileron font;
 UI labels use Nunito from [google/fonts](https://github.com/google/fonts/tree/main/ofl/nunito)
 (`fonts/Nunito[wght].ttf`, SIL Open Font License, see
 [fonts/OFL.txt](fonts/OFL.txt)). Both are rendered to bitmaps, so no font file

@@ -81,7 +81,11 @@
     "th",
     "eeu",
     "a",
-    "u"
+    "u",
+    "e",
+    "o",
+    "y",
+    "ch"
   ],
   "tile_sounds": [
     0,
@@ -124,7 +128,11 @@
     14,
     25,
     4,
-    33
+    33,
+    25,
+    6,
+    5,
+    24
   ],
   "words": [
     {
@@ -3130,6 +3138,1254 @@
         13
       ],
       "audio": "w249.pcm"
+    },
+    {
+      "id": 250,
+      "word": "mama",
+      "picture": "mama",
+      "tiles": [
+        0,
+        39,
+        0,
+        39
+      ],
+      "audio": "w250.pcm"
+    },
+    {
+      "id": 251,
+      "word": "papa",
+      "picture": "papa",
+      "tiles": [
+        12,
+        39,
+        12,
+        39
+      ],
+      "audio": "w251.pcm"
+    },
+    {
+      "id": 252,
+      "word": "baby",
+      "picture": "baby",
+      "tiles": [
+        15,
+        39,
+        15,
+        43
+      ],
+      "audio": "w252.pcm"
+    },
+    {
+      "id": 253,
+      "word": "broer",
+      "picture": "broer",
+      "tiles": [
+        15,
+        20,
+        26,
+        20
+      ],
+      "audio": "w253.pcm"
+    },
+    {
+      "id": 254,
+      "word": "zus",
+      "picture": "zus",
+      "tiles": [
+        17,
+        16,
+        1
+      ],
+      "audio": "w254.pcm"
+    },
+    {
+      "id": 255,
+      "word": "gezin",
+      "picture": "gezin",
+      "tiles": [
+        24,
+        13,
+        17,
+        9,
+        3
+      ],
+      "audio": "w255.pcm"
+    },
+    {
+      "id": 256,
+      "word": "meester",
+      "picture": "meester",
+      "tiles": [
+        0,
+        25,
+        1,
+        14,
+        13,
+        20
+      ],
+      "audio": "w256.pcm"
+    },
+    {
+      "id": 257,
+      "word": "dokter",
+      "picture": "dokter",
+      "tiles": [
+        19,
+        10,
+        11,
+        14,
+        13,
+        20
+      ],
+      "audio": "w257.pcm"
+    },
+    {
+      "id": 258,
+      "word": "vriend",
+      "picture": "vriend",
+      "tiles": [
+        8,
+        20,
+        5,
+        3,
+        19
+      ],
+      "audio": "w258.pcm"
+    },
+    {
+      "id": 259,
+      "word": "hoofd",
+      "picture": "hoofd",
+      "tiles": [
+        18,
+        6,
+        2,
+        19
+      ],
+      "audio": "w259.pcm"
+    },
+    {
+      "id": 260,
+      "word": "been",
+      "picture": "been",
+      "tiles": [
+        15,
+        25,
+        3
+      ],
+      "audio": "w260.pcm"
+    },
+    {
+      "id": 261,
+      "word": "knie",
+      "picture": "knie",
+      "tiles": [
+        11,
+        3,
+        5
+      ],
+      "audio": "w261.pcm"
+    },
+    {
+      "id": 262,
+      "word": "buik",
+      "picture": "buik",
+      "tiles": [
+        15,
+        28,
+        11
+      ],
+      "audio": "w262.pcm"
+    },
+    {
+      "id": 263,
+      "word": "rug",
+      "picture": "rug",
+      "tiles": [
+        20,
+        16,
+        24
+      ],
+      "audio": "w263.pcm"
+    },
+    {
+      "id": 264,
+      "word": "nek",
+      "picture": "nek",
+      "tiles": [
+        3,
+        13,
+        11
+      ],
+      "audio": "w264.pcm"
+    },
+    {
+      "id": 265,
+      "word": "bruin",
+      "picture": "bruin",
+      "tiles": [
+        15,
+        20,
+        28,
+        3
+      ],
+      "audio": "w265.pcm"
+    },
+    {
+      "id": 266,
+      "word": "paars",
+      "picture": "paars",
+      "tiles": [
+        12,
+        4,
+        20,
+        1
+      ],
+      "audio": "w266.pcm"
+    },
+    {
+      "id": 267,
+      "word": "roze",
+      "picture": "roze",
+      "tiles": [
+        20,
+        42,
+        17,
+        13
+      ],
+      "audio": "w267.pcm"
+    },
+    {
+      "id": 268,
+      "word": "zwart",
+      "picture": "zwart",
+      "tiles": [
+        17,
+        21,
+        7,
+        20,
+        14
+      ],
+      "audio": "w268.pcm"
+    },
+    {
+      "id": 269,
+      "word": "wit",
+      "picture": "wit",
+      "tiles": [
+        21,
+        9,
+        14
+      ],
+      "audio": "w269.pcm"
+    },
+    {
+      "id": 270,
+      "word": "dag",
+      "picture": "dag",
+      "tiles": [
+        19,
+        7,
+        24
+      ],
+      "audio": "w270.pcm"
+    },
+    {
+      "id": 271,
+      "word": "nacht",
+      "picture": "nacht",
+      "tiles": [
+        3,
+        7,
+        44,
+        14
+      ],
+      "audio": "w271.pcm"
+    },
+    {
+      "id": 272,
+      "word": "avond",
+      "picture": "avond",
+      "tiles": [
+        39,
+        8,
+        10,
+        3,
+        19
+      ],
+      "audio": "w272.pcm"
+    },
+    {
+      "id": 273,
+      "word": "licht",
+      "picture": "licht",
+      "tiles": [
+        23,
+        9,
+        44,
+        14
+      ],
+      "audio": "w273.pcm"
+    },
+    {
+      "id": 274,
+      "word": "tafel",
+      "picture": "tafel",
+      "tiles": [
+        14,
+        39,
+        2,
+        13,
+        23
+      ],
+      "audio": "w274.pcm"
+    },
+    {
+      "id": 275,
+      "word": "kast",
+      "picture": "kast",
+      "tiles": [
+        11,
+        7,
+        1,
+        14
+      ],
+      "audio": "w275.pcm"
+    },
+    {
+      "id": 276,
+      "word": "muur",
+      "picture": "muur",
+      "tiles": [
+        0,
+        33,
+        20
+      ],
+      "audio": "w276.pcm"
+    },
+    {
+      "id": 277,
+      "word": "dak",
+      "picture": "dak",
+      "tiles": [
+        19,
+        7,
+        11
+      ],
+      "audio": "w277.pcm"
+    },
+    {
+      "id": 278,
+      "word": "vloer",
+      "picture": "vloer",
+      "tiles": [
+        8,
+        23,
+        26,
+        20
+      ],
+      "audio": "w278.pcm"
+    },
+    {
+      "id": 279,
+      "word": "trap",
+      "picture": "trap",
+      "tiles": [
+        14,
+        20,
+        7,
+        12
+      ],
+      "audio": "w279.pcm"
+    },
+    {
+      "id": 280,
+      "word": "tuin",
+      "picture": "tuin",
+      "tiles": [
+        14,
+        28,
+        3
+      ],
+      "audio": "w280.pcm"
+    },
+    {
+      "id": 281,
+      "word": "kooi",
+      "picture": "kooi",
+      "tiles": [
+        11,
+        6,
+        9
+      ],
+      "audio": "w281.pcm"
+    },
+    {
+      "id": 282,
+      "word": "vork",
+      "picture": "vork",
+      "tiles": [
+        8,
+        10,
+        20,
+        11
+      ],
+      "audio": "w282.pcm"
+    },
+    {
+      "id": 283,
+      "word": "kom",
+      "picture": "kom",
+      "tiles": [
+        11,
+        10,
+        0
+      ],
+      "audio": "w283.pcm"
+    },
+    {
+      "id": 284,
+      "word": "glas",
+      "picture": "glas",
+      "tiles": [
+        24,
+        23,
+        7,
+        1
+      ],
+      "audio": "w284.pcm"
+    },
+    {
+      "id": 285,
+      "word": "fles",
+      "picture": "fles",
+      "tiles": [
+        2,
+        23,
+        13,
+        1
+      ],
+      "audio": "w285.pcm"
+    },
+    {
+      "id": 286,
+      "word": "mand",
+      "picture": "mand",
+      "tiles": [
+        0,
+        7,
+        3,
+        19
+      ],
+      "audio": "w286.pcm"
+    },
+    {
+      "id": 287,
+      "word": "speelgoed",
+      "picture": "speelgoed",
+      "tiles": [
+        1,
+        12,
+        25,
+        23,
+        24,
+        26,
+        19
+      ],
+      "audio": "w287.pcm"
+    },
+    {
+      "id": 288,
+      "word": "pop",
+      "picture": "pop",
+      "tiles": [
+        12,
+        10,
+        12
+      ],
+      "audio": "w288.pcm"
+    },
+    {
+      "id": 289,
+      "word": "knuffel",
+      "picture": "knuffel",
+      "tiles": [
+        11,
+        3,
+        16,
+        2,
+        2,
+        13,
+        23
+      ],
+      "audio": "w289.pcm"
+    },
+    {
+      "id": 290,
+      "word": "spel",
+      "picture": "spel",
+      "tiles": [
+        1,
+        12,
+        13,
+        23
+      ],
+      "audio": "w290.pcm"
+    },
+    {
+      "id": 291,
+      "word": "kaart",
+      "picture": "kaart",
+      "tiles": [
+        11,
+        4,
+        20,
+        14
+      ],
+      "audio": "w291.pcm"
+    },
+    {
+      "id": 292,
+      "word": "brief",
+      "picture": "brief",
+      "tiles": [
+        15,
+        20,
+        5,
+        2
+      ],
+      "audio": "w292.pcm"
+    },
+    {
+      "id": 293,
+      "word": "papier",
+      "picture": "papier",
+      "tiles": [
+        12,
+        39,
+        12,
+        5,
+        20
+      ],
+      "audio": "w293.pcm"
+    },
+    {
+      "id": 294,
+      "word": "klas",
+      "picture": "klas",
+      "tiles": [
+        11,
+        23,
+        7,
+        1
+      ],
+      "audio": "w294.pcm"
+    },
+    {
+      "id": 295,
+      "word": "feest",
+      "picture": "feest",
+      "tiles": [
+        2,
+        25,
+        1,
+        14
+      ],
+      "audio": "w295.pcm"
+    },
+    {
+      "id": 296,
+      "word": "straat",
+      "picture": "straat",
+      "tiles": [
+        1,
+        14,
+        20,
+        4,
+        14
+      ],
+      "audio": "w296.pcm"
+    },
+    {
+      "id": 297,
+      "word": "weg",
+      "picture": "weg",
+      "tiles": [
+        21,
+        13,
+        24
+      ],
+      "audio": "w297.pcm"
+    },
+    {
+      "id": 298,
+      "word": "dorp",
+      "picture": "dorp",
+      "tiles": [
+        19,
+        10,
+        20,
+        12
+      ],
+      "audio": "w298.pcm"
+    },
+    {
+      "id": 299,
+      "word": "stad",
+      "picture": "stad",
+      "tiles": [
+        1,
+        14,
+        7,
+        19
+      ],
+      "audio": "w299.pcm"
+    },
+    {
+      "id": 300,
+      "word": "park",
+      "picture": "park",
+      "tiles": [
+        12,
+        7,
+        20,
+        11
+      ],
+      "audio": "w300.pcm"
+    },
+    {
+      "id": 301,
+      "word": "markt",
+      "picture": "markt",
+      "tiles": [
+        0,
+        7,
+        20,
+        11,
+        14
+      ],
+      "audio": "w301.pcm"
+    },
+    {
+      "id": 302,
+      "word": "tak",
+      "picture": "tak",
+      "tiles": [
+        14,
+        7,
+        11
+      ],
+      "audio": "w302.pcm"
+    },
+    {
+      "id": 303,
+      "word": "nest",
+      "picture": "nest",
+      "tiles": [
+        3,
+        13,
+        1,
+        14
+      ],
+      "audio": "w303.pcm"
+    },
+    {
+      "id": 304,
+      "word": "vogel",
+      "picture": "vogel",
+      "tiles": [
+        8,
+        10,
+        24,
+        13,
+        23
+      ],
+      "audio": "w304.pcm"
+    },
+    {
+      "id": 305,
+      "word": "vlinder",
+      "picture": "vlinder",
+      "tiles": [
+        8,
+        23,
+        9,
+        3,
+        19,
+        13,
+        20
+      ],
+      "audio": "w305.pcm"
+    },
+    {
+      "id": 306,
+      "word": "schildpad",
+      "picture": "schildpad",
+      "tiles": [
+        36,
+        9,
+        23,
+        19,
+        12,
+        7,
+        19
+      ],
+      "audio": "w306.pcm"
+    },
+    {
+      "id": 307,
+      "word": "rivier",
+      "picture": "rivier",
+      "tiles": [
+        20,
+        9,
+        8,
+        5,
+        20
+      ],
+      "audio": "w307.pcm"
+    },
+    {
+      "id": 308,
+      "word": "meer",
+      "picture": "meer",
+      "tiles": [
+        0,
+        25,
+        20
+      ],
+      "audio": "w308.pcm"
+    },
+    {
+      "id": 309,
+      "word": "steen",
+      "picture": "steen",
+      "tiles": [
+        1,
+        14,
+        25,
+        3
+      ],
+      "audio": "w309.pcm"
+    },
+    {
+      "id": 310,
+      "word": "zand",
+      "picture": "zand",
+      "tiles": [
+        17,
+        7,
+        3,
+        19
+      ],
+      "audio": "w310.pcm"
+    },
+    {
+      "id": 311,
+      "word": "ijsje",
+      "picture": "ijsje",
+      "tiles": [
+        29,
+        1,
+        22,
+        13
+      ],
+      "audio": "w311.pcm"
+    },
+    {
+      "id": 312,
+      "word": "fruit",
+      "picture": "fruit",
+      "tiles": [
+        2,
+        20,
+        28,
+        14
+      ],
+      "audio": "w312.pcm"
+    },
+    {
+      "id": 313,
+      "word": "groente",
+      "picture": "groente",
+      "tiles": [
+        24,
+        20,
+        26,
+        3,
+        14,
+        13
+      ],
+      "audio": "w313.pcm"
+    },
+    {
+      "id": 314,
+      "word": "koekje",
+      "picture": "koekje",
+      "tiles": [
+        11,
+        26,
+        11,
+        22,
+        13
+      ],
+      "audio": "w314.pcm"
+    },
+    {
+      "id": 315,
+      "word": "eten",
+      "picture": "eten",
+      "tiles": [
+        41,
+        14,
+        13,
+        3
+      ],
+      "audio": "w315.pcm"
+    },
+    {
+      "id": 316,
+      "word": "drinken",
+      "picture": "drinken",
+      "tiles": [
+        19,
+        20,
+        9,
+        35,
+        13,
+        3
+      ],
+      "audio": "w316.pcm"
+    },
+    {
+      "id": 317,
+      "word": "slapen",
+      "picture": "slapen",
+      "tiles": [
+        1,
+        23,
+        39,
+        12,
+        13,
+        3
+      ],
+      "audio": "w317.pcm"
+    },
+    {
+      "id": 318,
+      "word": "lezen",
+      "picture": "lezen",
+      "tiles": [
+        23,
+        41,
+        17,
+        13,
+        3
+      ],
+      "audio": "w318.pcm"
+    },
+    {
+      "id": 319,
+      "word": "schrijven",
+      "picture": "schrijven",
+      "tiles": [
+        36,
+        20,
+        29,
+        8,
+        13,
+        3
+      ],
+      "audio": "w319.pcm"
+    },
+    {
+      "id": 320,
+      "word": "lopen",
+      "picture": "lopen",
+      "tiles": [
+        23,
+        42,
+        12,
+        13,
+        3
+      ],
+      "audio": "w320.pcm"
+    },
+    {
+      "id": 321,
+      "word": "rennen",
+      "picture": "rennen",
+      "tiles": [
+        20,
+        13,
+        3,
+        3,
+        13,
+        3
+      ],
+      "audio": "w321.pcm"
+    },
+    {
+      "id": 322,
+      "word": "springen",
+      "picture": "springen",
+      "tiles": [
+        1,
+        12,
+        20,
+        9,
+        34,
+        13,
+        3
+      ],
+      "audio": "w322.pcm"
+    },
+    {
+      "id": 323,
+      "word": "zwemmen",
+      "picture": "zwemmen",
+      "tiles": [
+        17,
+        21,
+        13,
+        0,
+        0,
+        13,
+        3
+      ],
+      "audio": "w323.pcm"
+    },
+    {
+      "id": 324,
+      "word": "dansen",
+      "picture": "dansen",
+      "tiles": [
+        19,
+        7,
+        3,
+        1,
+        13,
+        3
+      ],
+      "audio": "w324.pcm"
+    },
+    {
+      "id": 325,
+      "word": "zingen",
+      "picture": "zingen",
+      "tiles": [
+        17,
+        9,
+        34,
+        13,
+        3
+      ],
+      "audio": "w325.pcm"
+    },
+    {
+      "id": 326,
+      "word": "lachen",
+      "picture": "lachen",
+      "tiles": [
+        23,
+        7,
+        44,
+        13,
+        3
+      ],
+      "audio": "w326.pcm"
+    },
+    {
+      "id": 327,
+      "word": "huilen",
+      "picture": "huilen",
+      "tiles": [
+        18,
+        28,
+        23,
+        13,
+        3
+      ],
+      "audio": "w327.pcm"
+    },
+    {
+      "id": 328,
+      "word": "zwaaien",
+      "picture": "zwaaien",
+      "tiles": [
+        17,
+        21,
+        4,
+        9,
+        13,
+        3
+      ],
+      "audio": "w328.pcm"
+    },
+    {
+      "id": 329,
+      "word": "trekken",
+      "picture": "trekken",
+      "tiles": [
+        14,
+        20,
+        13,
+        11,
+        11,
+        13,
+        3
+      ],
+      "audio": "w329.pcm"
+    },
+    {
+      "id": 330,
+      "word": "vallen",
+      "picture": "vallen",
+      "tiles": [
+        8,
+        7,
+        23,
+        23,
+        13,
+        3
+      ],
+      "audio": "w330.pcm"
+    },
+    {
+      "id": 331,
+      "word": "tekenen",
+      "picture": "tekenen",
+      "tiles": [
+        14,
+        41,
+        11,
+        13,
+        3,
+        13,
+        3
+      ],
+      "audio": "w331.pcm"
+    },
+    {
+      "id": 332,
+      "word": "gooien",
+      "picture": "gooien",
+      "tiles": [
+        24,
+        6,
+        9,
+        13,
+        3
+      ],
+      "audio": "w332.pcm"
+    },
+    {
+      "id": 333,
+      "word": "vangen",
+      "picture": "vangen",
+      "tiles": [
+        8,
+        7,
+        34,
+        13,
+        3
+      ],
+      "audio": "w333.pcm"
+    },
+    {
+      "id": 334,
+      "word": "wassen",
+      "picture": "wassen",
+      "tiles": [
+        21,
+        7,
+        1,
+        1,
+        13,
+        3
+      ],
+      "audio": "w334.pcm"
+    },
+    {
+      "id": 335,
+      "word": "bellen",
+      "picture": "bellen",
+      "tiles": [
+        15,
+        13,
+        23,
+        23,
+        13,
+        3
+      ],
+      "audio": "w335.pcm"
+    },
+    {
+      "id": 336,
+      "word": "kijken",
+      "picture": "kijken",
+      "tiles": [
+        11,
+        29,
+        11,
+        13,
+        3
+      ],
+      "audio": "w336.pcm"
+    },
+    {
+      "id": 337,
+      "word": "luisteren",
+      "picture": "luisteren",
+      "tiles": [
+        23,
+        28,
+        1,
+        14,
+        13,
+        20,
+        13,
+        3
+      ],
+      "audio": "w337.pcm"
+    },
+    {
+      "id": 338,
+      "word": "praten",
+      "picture": "praten",
+      "tiles": [
+        12,
+        20,
+        39,
+        14,
+        13,
+        3
+      ],
+      "audio": "w338.pcm"
+    },
+    {
+      "id": 339,
+      "word": "blij",
+      "picture": "blij",
+      "tiles": [
+        15,
+        23,
+        29
+      ],
+      "audio": "w339.pcm"
+    },
+    {
+      "id": 340,
+      "word": "boos",
+      "picture": "boos",
+      "tiles": [
+        15,
+        6,
+        1
+      ],
+      "audio": "w340.pcm"
+    },
+    {
+      "id": 341,
+      "word": "bang",
+      "picture": "bang",
+      "tiles": [
+        15,
+        7,
+        34
+      ],
+      "audio": "w341.pcm"
+    },
+    {
+      "id": 342,
+      "word": "ziek",
+      "picture": "ziek",
+      "tiles": [
+        17,
+        5,
+        11
+      ],
+      "audio": "w342.pcm"
+    },
+    {
+      "id": 343,
+      "word": "moe",
+      "picture": "moe",
+      "tiles": [
+        0,
+        26
+      ],
+      "audio": "w343.pcm"
+    },
+    {
+      "id": 344,
+      "word": "nat",
+      "picture": "nat",
+      "tiles": [
+        3,
+        7,
+        14
+      ],
+      "audio": "w344.pcm"
+    },
+    {
+      "id": 345,
+      "word": "droog",
+      "picture": "droog",
+      "tiles": [
+        19,
+        20,
+        6,
+        24
+      ],
+      "audio": "w345.pcm"
+    },
+    {
+      "id": 346,
+      "word": "koud",
+      "picture": "koud",
+      "tiles": [
+        11,
+        32,
+        19
+      ],
+      "audio": "w346.pcm"
+    },
+    {
+      "id": 347,
+      "word": "warm",
+      "picture": "warm",
+      "tiles": [
+        21,
+        7,
+        20,
+        0
+      ],
+      "audio": "w347.pcm"
+    },
+    {
+      "id": 348,
+      "word": "klein",
+      "picture": "klein",
+      "tiles": [
+        11,
+        23,
+        30,
+        3
+      ],
+      "audio": "w348.pcm"
+    },
+    {
+      "id": 349,
+      "word": "groot",
+      "picture": "groot",
+      "tiles": [
+        24,
+        20,
+        6,
+        14
+      ],
+      "audio": "w349.pcm"
     }
   ]
 }

@@ -5,10 +5,10 @@ built with **ESP-IDF 5.5.5**. Boots directly into LUISTER, LEES, and BOUW.
 
 ## Implemented
 
-- All **37 letter sounds, 250 words, 250 pictures, and 250 whole-word recordings**
-  imported from the existing Klanktuin game. Every word clip has been regenerated
-  with ElevenLabs using the Dutch voice **Melanie**, model `eleven_v4`, and plain
-  Dutch spelling. No word uses the letter-phoneme fallback.
+- **37 letter sounds, 350 words, 350 pictures, and 350 whole-word recordings.**
+  The vocabulary combines the original 250 words with 100 everyday Dutch words
+  for ages 5–8. Whole-word clips use the ElevenLabs Dutch voice **Melanie**,
+  model `eleven_v4`, and plain Dutch spelling.
 - **466 × 466 native RGB565 graphics**, anti-aliased letter masks, and original
   72 × 72 pictures with full alpha. No shared 256-colour palette or 2× canvas.
 - In-game cards have smooth corners and subtle depth. Reading letters share a
@@ -39,11 +39,9 @@ built with **ESP-IDF 5.5.5**. Boots directly into LUISTER, LEES, and BOUW.
 - Host tests using the **same model, audio decoder, and renderer** as the firmware.
 
 **Status:** the initial standalone firmware has been confirmed working on the
-watch. This revision regenerates all 250 word clips with Melanie + plain Dutch
-text, removing the IPA-based clips that produced English-sounding renderings, and
-stores them at 22.05 kHz PCM16 to match the output rate. It is host-tested and
-must be flashed to verify pronunciation, graphics, and
-animation timing on the device. Installation uses **USB flashing**. The flash is
+watch. The expanded vocabulary uses 22.05 kHz PCM16, the device's output rate.
+Pronunciation, graphics, and animation timing can be reviewed on the watch after
+installation. Installation uses **USB flashing**. The flash is
 one large factory app partition with no OTA slots or rollback, so every update
 also requires USB. The original Tilt-a-tron repository is untouched.
 
@@ -109,7 +107,7 @@ music images together.
    bash idf.sh -p /dev/cu.usbmodem1101 flash monitor
    ```
 
-3. Verify the log shows `music: verified 6 clips` and `klanktuin: ready: 250 words`,
+3. Verify the log shows `music: verified 6 clips` and `klanktuin: ready: 350 words`,
    and the chooser appears.
    Exit the serial monitor with **Ctrl+]**.
 
@@ -209,7 +207,7 @@ This compiles a native C++ executable with AddressSanitizer and UBSan and checks
 - Break timing, return to practice, and native maze rendering.
 - All three Flappy Bird skies, including a fresh pick on retry.
 - Mu-law reference values and interpolation across block boundaries for every clip.
-- Rendering and tile touch targets for all 250 words.
+- Rendering and tile touch targets for all 350 words.
 
 Screenshots from the real renderer are written to `build-host/`:
 `choose.png`, `listen.png`, `read.png`, `build.png`, `build-six.png`, and `menu.png`.
@@ -301,8 +299,8 @@ entry that is not `language: "nl"` / `model: "eleven_v4"`. Cross-check the log:
 .venv/bin/python tools/audit_pronunciations.py --log content/word.log
 ```
 
-The current audit reports **250/250 manifest entries with `language: nl`** and
-**250/250 logged API requests with `language_code: nl`**, with no log/manifest
+The current audit reports **350/350 manifest entries with `language: nl`** and
+**350/350 logged API requests with `language_code: nl`**, with no log/manifest
 mismatches. This confirms the requests were configured for Dutch; it does not
 prove every clip sounds right. Listen to `generated/wav/` before shipping.
 

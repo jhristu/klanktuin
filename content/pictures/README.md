@@ -1,11 +1,11 @@
 # Picture sources
 
-The word-picture tiles are built from [Twemoji](https://github.com/jdecked/twemoji)
-72x72 PNGs (CC-BY 4.0), resized to 48x48 and composed into the
+The word-picture tiles are built from 72x72 PNGs from [Twemoji](https://github.com/jdecked/twemoji)
+(CC-BY 4.0) and original Klanktuin drawings, resized to 48x48 and composed into the
 `assets/pictures_a.png` through `assets/pictures_m.png` sheets (up to 20 pictures each).
 The source images are local build inputs and are not packed into the `.tat`.
 
-| File | Codepoint | Word |
+| File | Codepoint or source | Word |
 | --- | --- | --- |
 | `fish.png` | U+1F41F | vis |
 | `sock.png` | U+1F9E6 | sok |
@@ -230,7 +230,7 @@ The source images are local build inputs and are not packed into the `.tat`.
 | `blok.png` | U+1F9F1 | blok |
 | `kaars.png` | U+1F56F | kaars |
 | `zaag.png` | U+1FA9A | zaag |
-| `bank.png` | U+1F6CB | bank |
+| `bank.png` | Original Klanktuin drawing | bank |
 | `map.png` | U+1F4C1 | map |
 | `fluit.png` | U+1FA88 | fluit |
 | `krijt.png` | U+1F58D | krijt |

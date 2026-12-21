@@ -1357,12 +1357,12 @@ curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2
 
 ## w150 arm
 # cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w150.mp3
-# request-sha1: da9cbc0d2d58
+# request-sha1: 028533f3ba8f
 curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
   -H "xi-api-key: $ELEVENLABS_API_KEY" \
   -H 'Content-Type: application/json' \
   -H 'Accept: audio/mpeg' \
-  --data '{"text": "arm", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+  --data '{"text": "Dit is mijn arm.", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
 
 ## w151 vinger
 # cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w151.mp3
@@ -2254,3 +2254,903 @@ curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2
   -H 'Content-Type: application/json' \
   -H 'Accept: audio/mpeg' \
   --data '{"text": "oranje", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w250 mama
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w250.mp3
+# request-sha1: fee08a891323
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "mama", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w251 papa
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w251.mp3
+# request-sha1: 928c7c93e7bd
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "papa", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w252 baby
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w252.mp3
+# request-sha1: 49e83d4a1942
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "baby", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w253 broer
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w253.mp3
+# request-sha1: d1b127dcc38c
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "broer", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w254 zus
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w254.mp3
+# request-sha1: fadda6e36686
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "zus", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w255 gezin
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w255.mp3
+# request-sha1: 7ad2ee736e40
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "gezin", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w256 meester
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w256.mp3
+# request-sha1: 75429d6375d6
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "meester", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w257 dokter
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w257.mp3
+# request-sha1: 1f114805829c
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "dokter", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w258 vriend
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w258.mp3
+# request-sha1: adad51b00031
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "vriend", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w259 hoofd
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w259.mp3
+# request-sha1: 0f4caf327484
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "hoofd", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w260 been
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w260.mp3
+# request-sha1: fac94906720c
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "been", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w261 knie
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w261.mp3
+# request-sha1: 6c2cf773e641
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "knie", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w262 buik
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w262.mp3
+# request-sha1: 56df7474a2a2
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "buik", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w263 rug
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w263.mp3
+# request-sha1: 0121d2314807
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "rug", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w264 nek
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w264.mp3
+# request-sha1: 9e9c037ba375
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "nek", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w265 bruin
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w265.mp3
+# request-sha1: 57a5b9d3077e
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "bruin", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w266 paars
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w266.mp3
+# request-sha1: 468b14640b87
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "paars", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w267 roze
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w267.mp3
+# request-sha1: f264b2e027aa
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "roze", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w268 zwart
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w268.mp3
+# request-sha1: 8e2e2b5282b8
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "zwart", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w269 wit
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w269.mp3
+# request-sha1: e4aa4afac989
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "wit", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w270 dag
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w270.mp3
+# request-sha1: 11ae7e49c758
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "dag", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w271 nacht
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w271.mp3
+# request-sha1: 424fe6a8782c
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "nacht", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w272 avond
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w272.mp3
+# request-sha1: 5a0d8cbebf69
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "avond", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w273 licht
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w273.mp3
+# request-sha1: f5341b9455d5
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "licht", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w274 tafel
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w274.mp3
+# request-sha1: bc3d756a2d4c
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "tafel", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w275 kast
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w275.mp3
+# request-sha1: 6746235c400b
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "kast", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w276 muur
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w276.mp3
+# request-sha1: 6bf1b3adbab5
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "muur", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w277 dak
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w277.mp3
+# request-sha1: 4c850a3c4339
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "dak", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w278 vloer
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w278.mp3
+# request-sha1: 90da2bb3abc5
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "vloer", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w279 trap
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w279.mp3
+# request-sha1: 1695e6fdc2e2
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "trap", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w280 tuin
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w280.mp3
+# request-sha1: d604486f0f7a
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "tuin", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w281 kooi
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w281.mp3
+# request-sha1: e79ec87c121f
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "kooi", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w282 vork
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w282.mp3
+# request-sha1: 9c47b9ee497d
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "vork", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w283 kom
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w283.mp3
+# request-sha1: afb8b213d5b4
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "kom", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w284 glas
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w284.mp3
+# request-sha1: b3e94dbc17f0
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "glas", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w285 fles
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w285.mp3
+# request-sha1: 4ae04298b3af
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "fles", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w286 mand
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w286.mp3
+# request-sha1: cd1cc9bbf8b2
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "mand", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w287 speelgoed
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w287.mp3
+# request-sha1: edda9b45c498
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "speelgoed", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w288 pop
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w288.mp3
+# request-sha1: 60b1485d16e7
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "Dit is mijn pop.", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w289 knuffel
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w289.mp3
+# request-sha1: d7c05119934c
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "knuffel", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w290 spel
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w290.mp3
+# request-sha1: b8bc58dddda6
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "spel", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w291 kaart
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w291.mp3
+# request-sha1: 6f16b3f4852c
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "kaart", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w292 brief
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w292.mp3
+# request-sha1: ee55c7139537
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "brief", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w293 papier
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w293.mp3
+# request-sha1: 704059a18362
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "papier", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w294 klas
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w294.mp3
+# request-sha1: f855a3409040
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "klas", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w295 feest
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w295.mp3
+# request-sha1: 733224a64e35
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "feest", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w296 straat
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w296.mp3
+# request-sha1: 5482973a84b5
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "straat", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w297 weg
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w297.mp3
+# request-sha1: 726b75ba67d3
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "weg", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w298 dorp
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w298.mp3
+# request-sha1: 2aec91ea2358
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "dorp", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w299 stad
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w299.mp3
+# request-sha1: 19bbced6cd1d
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "stad", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w300 park
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w300.mp3
+# request-sha1: 3b8275889e65
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "park", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w301 markt
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w301.mp3
+# request-sha1: 6e7b209b4a27
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "markt", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w302 tak
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w302.mp3
+# request-sha1: 20d8d0f3dcb0
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "tak", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w303 nest
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w303.mp3
+# request-sha1: 100cb79c3677
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "nest", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w304 vogel
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w304.mp3
+# request-sha1: ebbb25f590ce
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "vogel", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w305 vlinder
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w305.mp3
+# request-sha1: c484675b8cd3
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "vlinder", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w306 schildpad
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w306.mp3
+# request-sha1: 812dc9bae987
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "schildpad", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w307 rivier
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w307.mp3
+# request-sha1: 92bc4dedd321
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "rivier", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w308 meer
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w308.mp3
+# request-sha1: 377a02acd64b
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "meer", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w309 steen
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w309.mp3
+# request-sha1: e6174e612288
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "steen", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w310 zand
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w310.mp3
+# request-sha1: ab723bcc44d8
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "zand", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w311 ijsje
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w311.mp3
+# request-sha1: c8b27536f755
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "ijsje", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w312 fruit
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w312.mp3
+# request-sha1: b656950a6819
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "fruit", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w313 groente
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w313.mp3
+# request-sha1: f494f7f817d0
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "groente", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w314 koekje
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w314.mp3
+# request-sha1: 82a9146ae48d
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "koekje", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w315 eten
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w315.mp3
+# request-sha1: 2d6717e63254
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "eten", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w316 drinken
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w316.mp3
+# request-sha1: 4b580fe12824
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "drinken", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w317 slapen
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w317.mp3
+# request-sha1: b53eb3e854a0
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "slapen", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w318 lezen
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w318.mp3
+# request-sha1: 8b46ed3a5986
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "lezen", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w319 schrijven
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w319.mp3
+# request-sha1: 3d2fd631c4d8
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "schrijven", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w320 lopen
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w320.mp3
+# request-sha1: 284a538fd386
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "lopen", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w321 rennen
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w321.mp3
+# request-sha1: e7120a43a8a6
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "rennen", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w322 springen
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w322.mp3
+# request-sha1: d59292736bd3
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "springen", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w323 zwemmen
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w323.mp3
+# request-sha1: a53c1ef7c032
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "zwemmen", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w324 dansen
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w324.mp3
+# request-sha1: 71f05895027c
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "dansen", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w325 zingen
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w325.mp3
+# request-sha1: 12c67c945daf
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "zingen", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w326 lachen
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w326.mp3
+# request-sha1: 10b618243334
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "lachen", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w327 huilen
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w327.mp3
+# request-sha1: 9e5c68c8a96c
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "huilen", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w328 zwaaien
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w328.mp3
+# request-sha1: 58fcc596a81f
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "zwaaien", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w329 trekken
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w329.mp3
+# request-sha1: 331b4d06536d
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "trekken", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w330 vallen
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w330.mp3
+# request-sha1: 17cde8022712
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "vallen", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w331 tekenen
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w331.mp3
+# request-sha1: 2f7c2a8e3fab
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "tekenen", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w332 gooien
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w332.mp3
+# request-sha1: 58e08d59682e
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "gooien", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w333 vangen
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w333.mp3
+# request-sha1: 08b954f33576
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "vangen", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w334 wassen
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w334.mp3
+# request-sha1: 7424cbb44263
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "wassen", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w335 bellen
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w335.mp3
+# request-sha1: 3143f01de71e
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "bellen", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w336 kijken
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w336.mp3
+# request-sha1: 44161fb0a067
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "kijken", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w337 luisteren
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w337.mp3
+# request-sha1: 7cdb8582522a
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "luisteren", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w338 praten
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w338.mp3
+# request-sha1: b5f610ebca2f
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "praten", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w339 blij
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w339.mp3
+# request-sha1: 0bd157d9fa4f
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "blij", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w340 boos
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w340.mp3
+# request-sha1: 9204ea6602ac
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "boos", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w341 bang
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w341.mp3
+# request-sha1: d77e678afb5f
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "bang", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w342 ziek
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w342.mp3
+# request-sha1: 5fda99807980
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "ziek", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w343 moe
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w343.mp3
+# request-sha1: e890300bbc2c
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "moe", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w344 nat
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w344.mp3
+# request-sha1: a615d9daa2dd
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "nat", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w345 droog
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w345.mp3
+# request-sha1: 1e98b5d222aa
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "droog", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w346 koud
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w346.mp3
+# request-sha1: 3bdc8c972e37
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "koud", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w347 warm
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w347.mp3
+# request-sha1: 8ce6bfbb1606
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "warm", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w348 klein
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w348.mp3
+# request-sha1: 664687a83dd7
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "klein", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
+
+## w349 groot
+# cache: build/klanktuin_words/elevenlabs/SXBL9NbvTrjsJQYay2kT-eleven_v4-nl-v2/w349.mp3
+# request-sha1: 220f14306ef7
+curl -sS -X POST 'https://api.elevenlabs.io/v1/text-to-speech/SXBL9NbvTrjsJQYay2kT?output_format=mp3_44100_128' \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: audio/mpeg' \
+  --data '{"text": "groot", "model_id": "eleven_v4", "language_code": "nl", "seed": 0, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true}}'
