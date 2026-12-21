@@ -1,65 +1,46 @@
 #include "ui.h"
 #include "image_cache.h"
 #include "arcade.h"
+#include "seaside.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 
 namespace kt {
 using wc::Color;
-using wc::rgb;
-constexpr Color bg = rgb(46,18,24), paper = rgb(255,246,230), panel = rgb(83,35,38);
-constexpr Color accent = rgb(246,126,40), highlight = rgb(245,188,48), dim = rgb(196,168,160);
-constexpr Color alert = rgb(232,64,72);
-constexpr Color edge = rgb(140,66,60), shadow = rgb(24,8,12);
-constexpr Color accentSoft = rgb(255,227,203), highlightSoft = rgb(255,240,190);
-constexpr Color modeColors[] = {rgb(182,78,26),rgb(156,40,48),rgb(176,120,22)};
+using namespace seaside;
+constexpr Color modeColors[] = {glass, coral, sun};
 constexpr int menuTop = 137, menuStep = 48, menuCount = 5;
+constexpr int moreX = 337, moreY = 92, moreW = 56, moreH = 40;
+constexpr int timingPracticeY = 177, timingBreakY = 305, timingBackY = 416;
+constexpr int timingOptionW = 94, timingOptionH = 58, timingOptionStep = 102;
+constexpr int listenReplayY = 125, listenReplaySize = 88, listenCardSize = 106;
+static int listenCardX(int index) { return 174+(index%2)*118; }
+static int listenCardY(int index) { return 232+(index/2)*118; }
+constexpr int readTileY = 163, readCardSize = 96;
+static int readCardX(int index) { return 174+(index%2)*118; }
+static int readCardY(int index) { return 278+(index/2)*108; }
 int tileWidth(int count) {
     return count >= 8 ? 42 : count == 7 ? 46 : count >= 6 ? 58 : count == 5 ? 66 : 78;
 }
 static int tileGap(int count) { return count >= 7 ? 4 : 6; }
+static int tileSpan(int count) { return count * tileWidth(count) + (count - 1) * tileGap(count); }
 int trayY(int count) { return count >= 7 ? 333 : count >= 5 ? 337 : 349; }
 int tileX(int index, int count) {
     const int w = tileWidth(count), gap = tileGap(count);
-    return 233 - (count * w + (count - 1) * gap) / 2 + index * (w + gap) + w / 2;
+    return 233 - tileSpan(count) / 2 + index * (w + gap) + w / 2;
 }
 static bool inside(int x, int y, int cx, int cy, int w, int h) {
     return x >= cx-w/2 && x < cx+w/2 && y >= cy-h/2 && y < cy+h/2;
 }
-static Color shade(Color color, float factor) {
-    const uint16_t c=uint16_t(color>>8|color<<8);
-    const int r=std::clamp(int(((c>>11)&31)*factor+.5f),0,31);
-    const int g=std::clamp(int(((c>>5)&63)*factor+.5f),0,63);
-    const int b=std::clamp(int((c&31)*factor+.5f),0,31);
-    const uint16_t result=uint16_t((r<<11)|(g<<5)|b);
-    return uint16_t(result>>8|result<<8);
-}
-// Fixed studio light from the upper left, with a half-vector for the glossy
-// specular term. Shared by the chooser wheel and its raised centre pivot.
-constexpr float lightX=-0.42f, lightY=-0.62f, lightZ=0.66f;
-constexpr float halfX=-0.2306f, halfY=-0.3405f, halfZ=0.9110f;
-static Color litColor(Color color, float mul, float add) {
-    const uint16_t c=uint16_t(color>>8|color<<8);
-    const int r=std::clamp(int(((c>>11)&31)*mul+add*31.f+.5f),0,31);
-    const int g=std::clamp(int(((c>>5)&63)*mul+add*63.f+.5f),0,63);
-    const int b=std::clamp(int((c&31)*mul+add*31.f+.5f),0,31);
-    const uint16_t result=uint16_t((r<<11)|(g<<5)|b);
-    return uint16_t(result>>8|result<<8);
-}
-// Nearest of the three wedge boundaries. Distances are perpendicular, so a
-// small fixed value gives a clean anti-aliased colour transition with no gap.
-static inline void nearestSeam(float dx,float dy,float &seam,float &signedSeam,
-                               int &neg,int &pos) {
-    seam=1e9f;signedSeam=0.f;neg=0;pos=1;
-    const auto test=[&](float projection,float distance,int n,int p) {
-        if(projection<=0.f)return;
-        const float d=std::fabs(distance);
-        if(d<seam){seam=d;signedSeam=distance;neg=n;pos=p;}
-    };
-    test(0.8660254f*dx+0.5f*dy,-0.5f*dx+0.8660254f*dy,1,2);
-    test(-0.8660254f*dx+0.5f*dy,-0.5f*dx-0.8660254f*dy,2,0);
-    test(-dy,dx,0,1);
+static int tapDepth(const TapAnimation &tap,int64_t now) {
+    if(tap.control==TapControl::None||now<tap.started)return 0;
+    // Bottomed out the moment the finger lands, so a lift can only travel up.
+    if(tap.releasedAt<0)return 8;
+    const int64_t sinceRelease=now-tap.releasedAt;
+    if(sinceRelease>=TapAnimation::DurationMs)return 0;
+    const float t=float(sinceRelease)/TapAnimation::DurationMs;
+    return std::max(1,int(8*(1-t*t*(3-2*t))+.5f));
 }
 static Color blend(Color dst, Color src, unsigned a) {
     const unsigned s=uint16_t(src>>8|src<<8), d=uint16_t(dst>>8|dst<<8);
@@ -69,6 +50,77 @@ static Color blend(Color dst, Color src, unsigned a) {
     const uint16_t result=uint16_t((r<<11)|(g<<5)|b);
     return uint16_t(result>>8|result<<8);
 }
+
+static Mode dialSector(int dx,int dy) {
+    if(256*dy>=148*std::abs(dx))return Mode::Build;
+    return dx<0?Mode::Listen:Mode::Read;
+}
+
+constexpr int dialHubRadius = 32;
+static std::optional<Mode> dialHit(int x,int y) {
+    const int dx=x-wc::Gfx::CX,dy=y-wc::Gfx::CY,r2=dx*dx+dy*dy;
+    if(r2>233*233||r2<dialHubRadius*dialHubRadius)return {};
+    return dialSector(dx,dy);
+}
+
+static void drawMenuSurface(wc::Gfx &g,int pressed,bool dial) {
+    // All three colors share one convex surface, lit directly over its center.
+    // Sample its height by squared radius so the inner loop needs no sqrt.
+    constexpr int radius=wc::Gfx::R;
+    int height[257];
+    for(int i=0;i<=256;++i)height[i]=int(radius*std::sqrt(1.f-i/256.f));
+    constexpr int dither[4][4]={{0,8,2,10},{12,4,14,6},{3,11,1,9},{15,7,13,5}};
+    Color shades[3][64];
+    const int surfaces=dial?3:1;
+    for(int i=0;i<surfaces;++i)for(int j=0;j<64;++j) {
+        const int light=j-32-(pressed==i?9:0);
+        shades[i][j]=blend(dial?modeColors[i]:canvas,light<0?ink:cream,std::abs(light)*(dial?5:3));
+    }
+    g.clear(seam);
+    auto *pixels=g.pixels();
+    for(int y=0;y<wc::Gfx::H;++y)for(int x=0;x<wc::Gfx::W;++x) {
+        const int dx=x-wc::Gfx::CX,dy=y-wc::Gfx::CY,r2=dx*dx+dy*dy;
+        if(r2>radius*radius)continue;
+        const int mode=dial?int(dialSector(dx,dy)):0;
+        const int z=height[r2*256/(radius*radius)];
+        const int diffuse=2*z;
+        const int reflection=std::max(0,200-r2/65);
+        const int shade=275+diffuse+reflection*reflection/190;
+        pixels[y*wc::Gfx::W+x]=shades[mode][std::clamp((shade+dither[y%4][x%4])/16,0,63)];
+    }
+}
+
+void Ui::menuBackground() {
+    drawMenuSurface(g_,-1,false);
+}
+
+void Ui::menuKey(int cx,int cy,int w,int h,Color color) {
+    // A pill's short axis curves most sharply. Keep the shading symmetric
+    // about the label and blend its rounded ends into the lit backdrop.
+    const float r=h*.5f, straight=w*.5f-r;
+    for(int row=0;row<h;++row) {
+        const float dy=row+.5f-r;
+        const float half=straight+std::sqrt(r*r-dy*dy);
+        const int span=int(half);
+        const float accent=44*dy*dy/(r*r);
+        const int band=int(accent)/8*8;
+        const Color high=blend(color,ink,band), low=blend(color,ink,band+8);
+        constexpr int order[4][4]={{0,8,2,10},{12,4,14,6},{3,11,1,9},{15,7,13,5}};
+        const int fraction=int(2*(accent-band));
+        const int y=cy-h/2+row;
+        if(y<0||y>=wc::Gfx::H)continue;
+        auto *line=g_.pixels()+y*wc::Gfx::W;
+        for(int x=std::max(0,cx-span);x<std::min(wc::Gfx::W,cx+span);++x)
+            line[x]=order[row%4][x%4]<fraction?low:high;
+        const unsigned coverage=unsigned((half-span)*255);
+        for(int x:{cx-span-1,cx+span}) {
+            if(x>=0&&x<wc::Gfx::W)
+                line[x]=blend(line[x],high,coverage);
+        }
+    }
+    g_.markDirty(cx-w/2-1,cy-h/2,w+2,h);
+}
+
 void Ui::rounded(int cx,int cy,int w,int h,int radius,Color color) {
     const int x0=cx-w/2, y0=cy-h/2;
     const float hw=w*.5f, hh=h*.5f;
@@ -86,22 +138,18 @@ void Ui::rounded(int cx,int cy,int w,int h,int radius,Color color) {
     }
     g_.markDirty(x0,y0,w,h);
 }
-void Ui::playCard(int cx,int cy,int w,int h,Color fill,Color border,bool raised) {
-    const int radius=std::min(22,w/3);
-    if(raised)rounded(cx,cy+5,w,h,radius,shadow);
-    rounded(cx,cy,w,h,radius,border?border:edge);
-    const int inset=border?3:1;
-    rounded(cx,cy,w-2*inset,h-2*inset,radius-inset,fill);
-    if(raised&&!border) {
-        // The same top light and lower inner shadow as the chooser give the
-        // tiles a little thickness without changing their flat play area.
-        rounded(cx,cy-h/2+5,w-2*radius,3,2,blend(fill,paper,120));
-        rounded(cx,cy+h/2-6,w-2*radius,2,1,blend(fill,shadow,80));
-    }
+void Ui::playCard(int cx,int cy,int w,int h,Color fill,Color border,bool raised,int press) {
+    // A pressed card sinks into its own footprint: it keeps its centre and loses
+    // height evenly top and bottom instead of sliding down out of its row.
+    h-=press;
+    if(raised&&!press)rounded(cx,cy+3,w,h,16,seam);
+    if(border)rounded(cx,cy,w,h,16,border);
+    const int inset=border?3:0;
+    rounded(cx,cy,w-2*inset,h-2*inset,16-inset,fill);
 }
 void Ui::gameLetter(int tile,int cx,int cy,int width) {
     const int size=width>=100?2:width>=72?1:0;
-    image(gameLetters[tile][size],cx,cy,bg);
+    image(gameLetters[tile][size],cx,cy,ink);
 }
 void Ui::gamePicture(int id,int cx,int cy,int size) {
     // Bilinear, premultiplied-alpha scaling from the original artwork. No
@@ -144,29 +192,19 @@ void Ui::gamePicture(int id,int cx,int cy,int size) {
     }
     g_.markDirty(x0,y0,size,size);
 }
-void Ui::completion(int64_t elapsed) {
+void Ui::completion(int64_t elapsed,int cy) {
     // Compact, nonverbal reward; ease out once rather than flash indefinitely.
     const float t=std::clamp(float(elapsed)/650.f,0.f,1.f);
     const int spread=int(8*(1-(1-t)*(1-t)));
-    rounded(233,418,38,38,19,accent);
+    rounded(233,cy,38,38,19,focus);
     for(int i=0;i<3;++i) {
-        g_.line(223,418+i,230,425+i,bg);
-        g_.line(230,425+i,244,411+i,bg);
+        g_.line(223,cy+i,230,cy+7+i,cream);
+        g_.line(230,cy+7+i,244,cy-7+i,cream);
     }
     for(int side:{-1,1}) {
-        rounded(233+side*(34+spread),414,5,5,3,highlight);
-        rounded(233+side*(48+spread),423,3,3,2,accent);
+        rounded(233+side*(34+spread),cy-4,5,5,3,ochre);
+        rounded(233+side*(48+spread),cy+5,3,3,2,focus);
     }
-}
-void Ui::card(int cx, int cy, int w, int h, Color fill, Color border) {
-    auto rounded = [&](int width, int height, Color color) {
-        const int x = cx-width/2, y = cy-height/2, r = 14;
-        g_.fillRect(x+r,y,width-2*r,height,color);
-        g_.fillRect(x,y+r,width,height-2*r,color);
-        for (int dx : {r, width-r-1}) for (int dy : {r, height-r-1}) g_.fillCircle(x+dx,y+dy,r,color);
-    };
-    if (border) { rounded(w,h,border); w-=8; h-=8; }
-    rounded(w,h,fill);
 }
 void Ui::image(const Image &im, int cx, int cy, Color ink) {
     const uint8_t *source = imagePixels(im);
@@ -199,9 +237,9 @@ void Ui::label(Label id,int cx,int cy,Color ink) { image(labels[id],cx,cy,ink); 
 void Ui::icon(Icon id,int cx,int cy,Color ink) { image(icons[id],cx,cy,ink); }
 void Ui::letter(int tile,int cx,int cy,int width) {
     const int size = width >= 90 ? 2 : width >= 72 ? 1 : 0;
-    image(letters[tile][size],cx,cy,bg);
+    image(letters[tile][size],cx,cy,ink);
 }
-void Ui::picture(int id,int cx,int cy) { image(pictures[id],cx,cy,paper); }
+void Ui::picture(int id,int cx,int cy) { image(pictures[id],cx,cy,cream); }
 void Ui::speaker(int cx,int cy,Color ink) {
     // Speaker cone, opening to the right.
     g_.fillRect(cx-30,cy-11,16,22,ink);
@@ -233,170 +271,123 @@ void Ui::speaker(int cx,int cy,Color ink) {
     }
 }
 void Ui::playBackground(Mode mode) {
-    // Keep fractional RGB565 levels until the final write. A screen-anchored
-    // Bayer pattern breaks up horizontal bands without flickering on redraw.
-    constexpr uint8_t bayer[8][8] = {
-        { 0,48,12,60, 3,51,15,63}, {32,16,44,28,35,19,47,31},
-        { 8,56, 4,52,11,59, 7,55}, {40,24,36,20,43,27,39,23},
-        { 2,50,14,62, 1,49,13,61}, {34,18,46,30,33,17,45,29},
-        {10,58, 6,54, 9,57, 5,53}, {42,26,38,22,41,25,37,21},
-    };
-    const Color tint = modeColors[int(mode)];
-    const uint16_t start = uint16_t(tint >> 8 | tint << 8);
-    constexpr uint16_t end = uint16_t(bg >> 8 | bg << 8);
-    constexpr int scale = 1 << 16;
-    constexpr int ditherStep = scale / 64;
-    auto *pixels = g_.pixels();
-    for (int y = 0; y < wc::Gfx::H; ++y) {
-        const float fade = 1.f - float(y) / (wc::Gfx::H - 1);
-        const int weight = int((72.f / 256.f) * scale * fade * fade + .5f);
-        const int base = scale - weight;
-        const int r = (start >> 11) * weight + (end >> 11) * base;
-        const int g = ((start >> 5) & 63) * weight + ((end >> 5) & 63) * base;
-        const int b = (start & 31) * weight + (end & 31) * base;
-        Color row[8];
-        for (int x = 0; x < 8; ++x) {
-            const int bias = ditherStep * bayer[y & 7][x] + ditherStep / 2;
-            const uint16_t color = uint16_t(((r + bias) / scale) << 11 |
-                                            ((g + bias) / scale) << 5 |
-                                            ((b + bias) / scale));
-            row[x] = uint16_t(color >> 8 | color << 8);
-        }
-        for (int x = 0; x < wc::Gfx::W; ++x) pixels[x] = row[x & 7];
-        pixels += wc::Gfx::W;
-    }
-    g_.markAllDirty();
+    g_.clear(modeColors[int(mode)]);
+    g_.fillCircle(233,233,225,canvas);
 }
-void Ui::batteryStatus(int percent) {
+void Ui::batteryStatus(int percent, PowerState power, int64_t now) {
     char text[5] = "--";
     if(percent>=0&&percent<=100)std::snprintf(text,sizeof(text),"%d%%",percent);
 
     constexpr int y=99, iconWidth=31, gap=8, scale=2;
     const int textWidth=wc::Gfx::textWidth(text,scale);
     const int x=233-(iconWidth+gap+textWidth)/2;
-    rounded(x+27,y,8,6,2,dim);
-    rounded(x+14,y,28,14,4,dim);
-    rounded(x+14,y,24,10,2,bg);
-    if(percent>0&&percent<=100) {
-        const int fill=(22*percent+99)/100;
-        g_.fillRect(x+3,y-4,fill,8,accent);
+    const bool pluggedIn=power!=PowerState::Battery;
+    g_.fillRect(x+28,y-3,4,6,pluggedIn?ink:muted);
+    if(pluggedIn) {
+        rounded(x+15,y,30,16,4,ink);
+        g_.fillRect(x+2,y-6,26,12,cream);
+        if(percent>=0&&percent<=100) {
+            const int fill=(26*percent+50)/100;
+            const int extra=power==PowerState::Charging?(26-fill)*chargeStep(now)/2:0;
+            if(fill)g_.fillRect(x+2,y-6,fill,12,focus);
+            if(extra)g_.fillRect(x+2+fill,y-6,extra,12,wc::rgb(67,156,153));
+        }
+        // Outline the bolt so it stays legible across both halves of the gauge.
+        constexpr int left[]={16,15,14,13,12,11,10,9,14,13,13,12,12,11};
+        constexpr int right[]={20,19,18,17,16,21,20,19,18,17,16,15,14,13};
+        for(int i=0;i<14;++i)
+            g_.fillRect(x+left[i]-1,y-8+i,right[i]-left[i]+2,3,ink);
+        for(int i=0;i<14;++i)
+            g_.fillRect(x+left[i],y-7+i,right[i]-left[i],1,cream);
+    } else {
+        rounded(x+15,y,30,14,4,muted);
+        rounded(x+15,y,26,10,2,cream);
+        if(percent>0&&percent<=100) {
+            const int fill=(22*percent+99)/100;
+            g_.fillRect(x+3,y-4,fill,8,focus);
+        }
     }
-    g_.text(x+iconWidth+gap,y-wc::Gfx::textHeight(scale)/2,text,paper,scale);
+    g_.text(x+iconWidth+gap,y-wc::Gfx::textHeight(scale)/2,text,muted,scale);
 }
-void Ui::draw(const Model &m,const Settings &s,int64_t now,int batteryPercent) {
+void Ui::drawTiming(const SessionTiming &timing) {
+    g_.clear(canvas);
+    label(BreakSettings,233,55,ink);
+    const auto drawOptions=[&](int y,const char *label,Duration selected) {
+        g_.textCentered(233,y-51,label,ink,2,true);
+        constexpr const char *names[] = {"KORT","MIDDEL","LANG"};
+        for(int i=0;i<int(Duration::Count);++i) {
+            const auto duration=static_cast<Duration>(i);
+            const int x=233+(i-1)*timingOptionStep;
+            const bool active=duration==selected;
+            playCard(x,y,timingOptionW,timingOptionH,active?glass:cream,active?focus:0,false);
+            g_.textCentered(x,y-11,names[i],ink,2,true);
+            char time[16];
+            const int seconds=durationSeconds(duration);
+            if(seconds<60)std::snprintf(time,sizeof(time),"%d SEC",seconds);
+            else std::snprintf(time,sizeof(time),"%d MIN",seconds/60);
+            g_.textCentered(x,y+11,time,muted,2,false);
+        }
+    };
+    drawOptions(timingPracticeY,"OEFENTIJD TOT PAUZE",timing.practice);
+    drawOptions(timingBreakY,"PAUZEDUUR",timing.arcadeBreak);
+    playCard(233,timingBackY,144,36,cream,0,false);
+    g_.textCentered(233,timingBackY,"TERUG",ink,2,true);
+}
+void Ui::draw(const Model &m,const Settings &s,int64_t now,int batteryPercent,
+              PowerState power,std::optional<ArcadeGame>) {
     if(m.screen==Screen::ArcadePicker) {
         Arcade::drawPicker(g_);
         return;
     }
-    const bool playing=(m.screen==Screen::Play||m.screen==Screen::Win)&&!m.muted&&s.audioOk;
-    if(playing)playBackground(m.mode);
-    else g_.clear(bg);
+    if(m.screen==Screen::Timing) {
+        drawTiming(m.timing);
+        return;
+    }
     if (m.screen == Screen::Menu) {
-        label(Title,233,65,accent);
-        batteryStatus(batteryPercent);
-        const Label rows[] = {Sound,Brightness,Again,Sleep,Resume};
+        menuBackground();
+        label(Title,233,55,ink);
+        batteryStatus(batteryPercent,power,now);
+        menuKey(moreX,moreY,44,28,cream);
+        for(int dx:{-9,0,9})g_.fillCircle(moreX+dx,moreY,2,ink);
+        constexpr Label rows[menuCount] = {Sound,Brightness,Again,Sleep,Resume};
         for (int i=0;i<menuCount;++i) {
             const int y=menuTop+i*menuStep;
-            card(233,y,264,42,panel);
-            label(rows[i],i<2?205:233,y,paper);
-            if (i<2) for (int k=0;k<3;++k) g_.fillCircle(296+k*15,y,4,k<(i==0?s.volume:s.brightness)?accent:dim);
+            menuKey(233,y,264,42,i==menuCount-1?glass:cream);
+            label(rows[i],i<2?186:233,y,ink);
+            if (i<2) {
+                const int level=i==0?s.volume:s.brightness;
+                for (int k=0;k<3;++k)
+                    rounded(276+k*21,y,16,8,4,k<level?focus:seam);
+            }
         }
         return;
     }
+    const bool playing=(m.screen==Screen::Play||m.screen==Screen::Win)&&!m.muted&&s.audioOk;
+    if(playing)playBackground(m.mode);
+    else g_.clear(canvas);
     if (m.muted || !s.audioOk) {
-        speaker(233,185,dim);
-        g_.line(190,143,277,227,alert);
-        label(s.audioOk?Muted:AudioError,233,280,paper);
+        speaker(233,185,muted);
+        g_.line(190,143,277,227,error);
+        label(s.audioOk?Muted:AudioError,233,280,ink);
         return;
     }
     if (m.screen == Screen::Choose) {
-        // Native-resolution wedges. The height field is flat in the middle and
-        // rolls off at the rim and around the hub, so the fixed studio light
-        // gives the dial a bevelled, glossy-plastic surface. Neighbouring
-        // wedges blend straight into each other; there is no separator groove.
-        const auto &colors=modeColors;
-        Color *px = g_.pixels();
-        constexpr float root3=1.7320508f, outer=233.f, bevel=22.f;
-        constexpr int outerSquared=233*233, plateauSquared=211*211;
-        // On the flat part of each wedge the normal is constant, so most of
-        // the disc can use a pre-lit colour. Only the rim and hub bands need
-        // the per-pixel height-field maths below.
-        const float flatMul=0.48f+0.88f*lightZ;
-        const float flatT=halfZ;
-        const float f2=flatT*flatT,f4=f2*f2,f8=f4*f4,f16=f8*f8;
-        const float flatAdd=0.62f*f16*f8;
-        const Color flatColors[] = {litColor(colors[0],flatMul,flatAdd),
-                                    litColor(colors[1],flatMul,flatAdd),
-                                    litColor(colors[2],flatMul,flatAdd)};
-        constexpr float blendHalf=1.5f;
-        for (int y=0;y<wc::Gfx::H;++y) for (int x=0;x<wc::Gfx::W;++x) {
-            const int dx=x-233,dy=y-233;
-            const int squared=dx*dx+dy*dy;
-            if (squared>outerSquared || squared<12*12) continue;
-            float seam,signedSeam;
-            int negMode,posMode;
-            nearestSeam(float(dx),float(dy),seam,signedSeam,negMode,posMode);
-            const bool edge=seam<blendHalf;
-            const unsigned edgeMix=unsigned(std::clamp(.5f+signedSeam/(2.f*blendHalf),0.f,1.f)*255.f+.5f);
-            const int mode=(dy>0&&std::fabs(float(dx))<root3*dy)?2:(dx<0?0:1);
-            if(squared>=44*44&&squared<=plateauSquared) {
-                px[y*466+x]=edge?blend(flatColors[negMode],flatColors[posMode],edgeMix)
-                                :flatColors[mode];
-                continue;
-            }
-            const float radius=std::sqrt(float(squared));
-            // Slope of the height field: outer rim falls away, hub grooves in.
-            // The cubic terms add a faint bounce light that keeps the rounded
-            // edges readable against the dark surround.
-            float slope=0.f,bounce=0.f;
-            if(radius>outer-bevel) {
-                const float t=(radius-(outer-bevel))/bevel;
-                slope-=6.f*t*(1.f-t)/bevel;
-                bounce=0.09f*t*t*t;
-            }
-            if(radius<44.f) {
-                const float t=std::clamp((radius-22.f)/22.f,0.f,1.f);
-                slope+=6.f*t*(1.f-t)/22.f;
-                bounce+=0.05f*(1.f-t)*(1.f-t)*(1.f-t);
-            }
-            // The bevel is shallow, so skipping the normalisation below is
-            // visually indistinguishable and saves a square root per pixel.
-            const float invR=1.f/radius;
-            const float nx=-slope*float(dx)*invR,ny=-slope*float(dy)*invR;
-            const float diffuse=std::clamp(nx*lightX+ny*lightY+lightZ,0.f,1.f);
-            const float t=std::clamp(nx*halfX+ny*halfY+halfZ,0.f,1.f);
-            const float t2=t*t,t4=t2*t2,t8=t4*t4,t16=t8*t8,t24=t16*t8;
-            const float mul=std::clamp(0.48f+0.88f*diffuse,0.45f,1.5f);
-            const float add=0.62f*t24+bounce;
-            px[y*466+x]=edge?blend(litColor(colors[negMode],mul,add),
-                                   litColor(colors[posMode],mul,add),edgeMix)
-                            :litColor(colors[mode],mul,add);
-        }
-        rounded(233,234,44,44,22,shadow);
-        rounded(233,233,42,42,21,shade(edge,0.92f));
-        rounded(233,233,40,40,20,panel);
-        const Color engraved[] = {shade(colors[0],0.58f),shade(colors[1],0.58f),
-                                  shade(colors[2],0.58f)};
-        icon(Headphones,126,152,engraved[0]);
-        icon(Headphones,124,150,paper);
-        label(Listen,126,214,engraved[0]);
-        label(Listen,124,212,paper);
-        icon(Book,340,152,engraved[1]);
-        icon(Book,338,150,paper);
-        label(Read,340,214,engraved[1]);
-        label(Read,338,212,paper);
-        icon(Blocks,235,322,engraved[2]);
-        icon(Blocks,233,320,paper);
-        label(Build,235,386,engraved[2]);
-        label(Build,233,384,paper);
+        const auto &tap=m.tapAnimation();
+        const int pressed=tap.control==TapControl::Dial&&tap.releasedAt<0?tap.index:-1;
+        drawMenuSurface(g_,pressed,true);
+        const auto key=[&](Mode mode, Icon symbol, Label title, int x, int y) {
+            if(int(mode)==pressed)y+=3;
+            icon(symbol,x,y,ink);
+            label(title,x,y+62,ink);
+        };
+        key(Mode::Listen,Headphones,Listen,124,150);
+        key(Mode::Read,Book,Read,338,150);
+        key(Mode::Build,Blocks,Build,233,320);
         return;
     }
-    // Back is deliberately large and inside the circular safe area: a flat
-    // panel disc with a raised rim.
-    constexpr int backX=99,backY=86,backR=26;
-    rounded(backX,backY+4,backR*2+2,backR*2+2,backR+1,shadow);
-    rounded(backX,backY,backR*2+2,backR*2+2,backR+1,edge);
-    rounded(backX,backY,backR*2-2,backR*2-2,backR-1,panel);
+    constexpr int backX=99,backY=86;
+    const Color tint=modeColors[int(m.mode)];
+    rounded(backX,backY,52,48,24,cream);
     // Bold, round-capped chevron, supersampled to keep the tips smooth.
     constexpr float half=2.2f;
     const auto distance=[&](float px,float py,float ax,float ay,float bx,float by) {
@@ -424,71 +415,148 @@ void Ui::draw(const Model &m,const Settings &s,int64_t now,int batteryPercent) {
             }
         }
     };
-    chevron(accent);
-    g_.markDirty(backX-backR-2,backY-backR-2,2*backR+5,2*backR+9);
-    const Color tint=m.mode==Mode::Listen?accent:m.mode==Mode::Read?alert:highlight;
-    label(m.mode==Mode::Listen?Listen:m.mode==Mode::Read?Read:Build,255,42,paper);
-    rounded(255,62,28,3,2,tint);
+    chevron(focus);
+    rounded(233,42,154,42,21,tint);
+    label(m.mode==Mode::Listen?Listen:m.mode==Mode::Read?Read:Build,233,42,ink);
     const bool won=m.screen==Screen::Win;
     const float shakeAmount=std::clamp(float(m.shakeUntil-now)/350.f,0.f,1.f);
     const int shake=m.wrong>=0?int(std::sin(now*.06)*5*shakeAmount):0;
+    const auto &tap=m.tapAnimation();
+    const int depth=tapDepth(tap,now);
+    const bool held=tap.releasedAt<0;
+    const auto dip=[&](TapControl control,int index=0) {
+        return tap.control==control&&tap.index==index?depth:0;
+    };
+    // The rim is the only part of the card a thumb doesn't cover, so contact shows
+    // there: a muted edge, distinct from the focus, hint and error outcome borders.
+    const auto rim=[&](TapControl control,int index,Color border) {
+        return held&&tap.control==control&&tap.index==index?muted:border;
+    };
     if(m.mode==Mode::Listen) {
-        rounded(233,150,108,108,54,accent);
-        icon(Headphones,233,154,bg);
-        for(int i=0;i<2;++i) {
-            const int x=143+i*180+(m.wrong==i?shake:0);
+        playCard(233,listenReplayY,listenReplaySize,listenReplaySize,tint,
+                 rim(TapControl::Replay,0,tint),true,dip(TapControl::Replay));
+        icon(Headphones,233,listenReplayY+4,ink);
+        for(int i=0;i<ListenChoiceCount;++i) {
+            const int x=listenCardX(i)+(m.wrong==i?shake:0),y=listenCardY(i);
             const bool answer=m.choices[i]==m.target;
-            const Color border=won&&answer?accent:m.hint&&answer?highlight:m.wrong==i?alert:0;
-            playCard(x,306,152,160,won&&answer?accentSoft:m.hint&&answer?highlightSoft:paper,border);
-            gameLetter(m.choices[i],x,306,110);
+            const Color border=won&&answer?focus:m.hint&&answer?ochre:m.wrong==i?error:0;
+            playCard(x,y,listenCardSize,listenCardSize,won&&answer?glass:m.hint&&answer?sun:cream,
+                     rim(TapControl::Answer,i,border),true,dip(TapControl::Answer,i));
+            gameLetter(m.choices[i],x,y,listenCardSize);
         }
     } else if(m.mode==Mode::Read) {
         const auto &w=m.current();
+        const int shelfWidth=tileSpan(w.length)+16;
+        rounded(233,readTileY+6,shelfWidth,114,16,seam);
         for(int i=0;i<w.length;++i) {
-            playCard(tileX(i,w.length),177,tileWidth(w.length),94,m.lit==i?accentSoft:paper,m.lit==i?accent:0);
-            gameLetter(w.tiles[i],tileX(i,w.length),177,tileWidth(w.length));
-            rounded(tileX(i,w.length),239,5,5,3,m.lit==i?accent:edge);
+            const int x=tileX(i,w.length);
+            playCard(x,readTileY,tileWidth(w.length),94,m.lit==i?glass:cream,
+                     rim(TapControl::WordTile,i,m.lit==i?focus:0),true,dip(TapControl::WordTile,i));
+            gameLetter(w.tiles[i],x,readTileY,tileWidth(w.length));
+            rounded(x,readTileY+62,5,5,3,m.lit==i?focus:muted);
         }
-        for(int i=0;i<2;++i) {
-            const int x=143+i*180+(m.wrong==i?shake:0);
+        for(int i=0;i<ReadChoiceCount;++i) {
+            const int x=readCardX(i)+(m.wrong==i?shake:0),y=readCardY(i);
             const bool answer=m.pictures[i]==w.picture;
-            const Color border=won&&answer?accent:m.hint&&answer?highlight:m.wrong==i?alert:0;
-            playCard(x,327,140,140,won&&answer?accentSoft:m.hint&&answer?highlightSoft:paper,border);
-            gamePicture(m.pictures[i],x,327,104);
+            const Color border=won&&answer?focus:m.hint&&answer?ochre:m.wrong==i?error:0;
+            playCard(x,y,readCardSize,readCardSize,won&&answer?glass:m.hint&&answer?sun:cream,
+                     rim(TapControl::Answer,i,border),true,dip(TapControl::Answer,i));
+            gamePicture(m.pictures[i],x,y,76);
         }
     } else {
         const auto &w=m.current();
-        playCard(233,130,118,118,won?accentSoft:paper,won?accent:0);
+        playCard(233,130,118,118,won?glass:cream,
+                 rim(TapControl::Replay,0,won?focus:0),true,dip(TapControl::Replay));
         gamePicture(w.picture,233,130,96);
+        // Keep the correct letter in the tray for its dip, then show it in the word.
+        const bool placing=depth&&tap.control==TapControl::Answer&&m.used[tap.index];
+        const int visibleFilled=m.filled-placing;
+        const int shelfWidth=tileSpan(w.length)+16;
+        rounded(233,245,shelfWidth,94,16,seam);
         for(int i=0;i<w.length;++i) {
             const int x=tileX(i,w.length),width=tileWidth(w.length);
-            const bool placed=i<m.filled;
-            const bool next=!won&&i==m.filled;
-            const Color border=won?accent:m.lit==i?accent:next?(m.hint?highlight:rgb(176,112,76)):0;
-            playCard(x,244,width,82,placed?accentSoft:next?rgb(66,30,33):panel,border,placed);
+            const bool placed=i<visibleFilled;
+            const bool next=!won&&i==visibleFilled;
+            const Color border=won||m.lit==i?focus:next?(m.hint?ochre:focus):0;
+            playCard(x,244,width,82,placed?glass:next?cream:canvas,
+                     rim(TapControl::WordTile,i,border),placed,dip(TapControl::WordTile,i));
             if(placed)letter(w.tiles[i],x,244,width);
-            else rounded(x,261,16,3,2,next?(m.hint?highlight:accent):edge);
-            if(m.used[i]) {
+            else {
+                const int count=tileLetterCounts[w.tiles[i]];
+                const int markWidth=count==1?16:8;
+                const Color color=next?(m.hint?ochre:focus):seam;
+                for(int j=0;j<count;++j)
+                    rounded(x+(2*j+1-count)*6,261,markWidth,3,2,color);
+            }
+            if(m.used[i]&&!(placing&&tap.index==i)) {
                 // Keep a quiet placeholder so the tray doesn't appear to reflow.
-                rounded(x,trayY(w.length),width-12,64,16,rgb(34,14,17));
-                rounded(x,trayY(w.length),5,5,3,edge);
+                rounded(x,trayY(w.length),width-12,64,16,seam);
+                rounded(x,trayY(w.length),5,5,3,muted);
                 continue;
             }
-            const bool answer=m.filled<w.length&&m.tray[i]==w.tiles[m.filled];
+            const bool answer=m.matchesNextTile(i);
             const int tx=x+(m.wrong==i?shake:0);
-            playCard(tx,trayY(w.length),width,82,m.hint&&answer?highlightSoft:paper,
-                     m.hint&&answer?highlight:m.wrong==i?alert:0);
-            letter(m.tray[i],tx,trayY(w.length),width);
+            const int ty=trayY(w.length);
+            playCard(tx,ty,width,82,m.hint&&answer?sun:cream,
+                      rim(TapControl::Answer,i,m.hint&&answer?ochre:m.wrong==i?error:0),true,
+                      dip(TapControl::Answer,i));
+            letter(m.tray[i],tx,ty,width);
         }
         if(!won)for(int i=0;i<w.length;++i) {
             const int x=233+(2*i-w.length+1)*10;
-            rounded(x,411,i==m.filled?8:6,i==m.filled?8:6,4,i<m.filled?accent:i==m.filled?highlight:edge);
+            rounded(x,411,i==visibleFilled?8:6,i==visibleFilled?8:6,4,i<visibleFilled?focus:i==visibleFilled?ochre:seam);
         }
     }
-    if(won)completion(now-m.winStarted);
+    if(won)completion(now-m.winStarted,m.mode==Mode::Read?88:418);
+}
+// The play screen's touch targets, shared by the press and the release.
+static TapControl controlAt(const Model &m,int x,int y,int &index) {
+    index=0;
+    if(m.mode==Mode::Listen) {
+        if(inside(x,y,233,listenReplayY,listenReplaySize,listenReplaySize))return TapControl::Replay;
+        for(int i=0;i<ListenChoiceCount;++i)
+            if(inside(x,y,listenCardX(i),listenCardY(i),listenCardSize,listenCardSize)){index=i;return TapControl::Answer;}
+    } else if(m.mode==Mode::Read) {
+        const int count=m.current().length;
+        for(int i=0;i<count;++i)
+            if(inside(x,y,tileX(i,count),readTileY,tileWidth(count),94)){index=i;return TapControl::WordTile;}
+        for(int i=0;i<ReadChoiceCount;++i)
+            if(inside(x,y,readCardX(i),readCardY(i),readCardSize,readCardSize)){index=i;return TapControl::Answer;}
+    } else {
+        if(inside(x,y,233,130,118,118))return TapControl::Replay;
+        const int count=m.current().length;
+        for(int i=0;i<count;++i) {
+            const int cx=tileX(i,count),width=tileWidth(count);
+            if(!m.used[i]&&inside(x,y,cx,trayY(count),width,82)){index=i;return TapControl::Answer;}
+            if(i<m.filled&&inside(x,y,cx,244,width,82)){index=i;return TapControl::WordTile;}
+        }
+    }
+    return TapControl::None;
 }
 UiAction Ui::tap(Model &m,const Settings &s,int x,int y,int64_t now) {
+    if(m.screen==Screen::Timing) {
+        if(inside(x,y,233,timingBackY,144,44)) {
+            m.menu();
+            return UiAction::None;
+        }
+        for(int i=0;i<int(Duration::Count);++i) {
+            const int optionX=233+(i-1)*timingOptionStep;
+            const bool practice=inside(x,y,optionX,timingPracticeY,timingOptionW,timingOptionH);
+            if(!practice&&!inside(x,y,optionX,timingBreakY,timingOptionW,timingOptionH))continue;
+            auto &selected=practice?m.timing.practice:m.timing.arcadeBreak;
+            const auto duration=static_cast<Duration>(i);
+            if(selected==duration)break;
+            selected=duration;
+            m.dirty=true;
+            return UiAction::TimingChanged;
+        }
+        return UiAction::None;
+    }
     if(m.screen==Screen::Menu) {
+        if(inside(x,y,moreX,moreY,moreW,moreH)) {
+            m.openTiming();
+            return UiAction::None;
+        }
         constexpr int FooterTop = 375;
         const int dx=x-wc::Gfx::CX,dy=y-wc::Gfx::CY;
         const bool footer=y>=FooterTop && dx*dx+dy*dy<=wc::Gfx::R*wc::Gfx::R;
@@ -513,28 +581,31 @@ UiAction Ui::tap(Model &m,const Settings &s,int x,int y,int64_t now) {
     }
     if(m.muted||!s.audioOk) {m.menu();return UiAction::None;}
     if(m.screen==Screen::Choose) {
-        const int dx=x-233,dy=y-233,r2=dx*dx+dy*dy;
-        if(r2>233*233||r2<32*32)return UiAction::None;
-        float deg=std::atan2(float(dy),float(dx))*57.2957795f;
-        if(deg<0)deg+=360;
-        m.start(deg>=30&&deg<150?Mode::Build:deg>=150&&deg<270?Mode::Listen:Mode::Read,now);
+        if(const auto mode=dialHit(x,y))m.start(*mode,now);
+        else m.releaseTap(now);
         return UiAction::None;
     }
     if(inside(x,y,99,86,60,60)){m.choose();return UiAction::None;}
     if(m.screen==Screen::Win)return UiAction::None;
-    if(m.mode==Mode::Listen) {
-        if(inside(x,y,233,152,120,120))m.replay();
-        for(int i=0;i<2;++i)if(inside(x,y,143+i*180,306,152,164))m.answer(i,now);
-    } else if(m.mode==Mode::Read) {
-        for(int i=0;i<m.current().length;++i)if(inside(x,y,tileX(i,m.current().length),177,tileWidth(m.current().length),94))m.hearTile(i,false,now);
-        for(int i=0;i<2;++i)if(inside(x,y,143+i*180,327,140,140))m.answer(i,now);
-    } else {
-        if(inside(x,y,233,130,118,118))m.replay();
-        for(int i=0;i<m.current().length;++i) {
-            if(inside(x,y,tileX(i,m.current().length),trayY(m.current().length),tileWidth(m.current().length),82))m.answer(i,now);
-            if(inside(x,y,tileX(i,m.current().length),244,tileWidth(m.current().length),82))m.hearTile(i,true,now);
-        }
+    int index=0;
+    const auto control=controlAt(m,x,y,index);
+    if(control==TapControl::None) {
+        m.releaseTap(now);   // A lift off any card still has to come back up.
+        return UiAction::None;
     }
+    if(control==TapControl::Replay)m.tapReplay(now);
+    else if(control==TapControl::Answer)m.answer(index,now);
+    else if(control==TapControl::WordTile)m.hearTile(index,m.mode==Mode::Build,now);
     return UiAction::None;
+}
+void Ui::press(Model &m,const Settings &s,int x,int y,int64_t now) {
+    if(m.screen==Screen::Choose&&!m.muted&&s.audioOk) {
+        if(const auto mode=dialHit(x,y))m.pressTap(TapControl::Dial,int(*mode),now);
+        return;
+    }
+    if(m.screen!=Screen::Play||m.muted||!s.audioOk)return;
+    int index=0;
+    const auto control=controlAt(m,x,y,index);
+    m.pressTap(control,index,now);
 }
 }

@@ -15,7 +15,8 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 LABEL_FONT = ROOT / "content/fonts/Nunito[wght].ttf"
 LABELS = ["KLANKTUIN", "LUISTER", "LEES", "BOUW", "GELUID", "OPNIEUW",
-          "KIES SPEL", "SLAPEN", "VERDER", "GELUID UIT", "GEEN GELUID", "PROBEER OPNIEUW", "LICHT"]
+          "KIES SPEL", "SLAPEN", "VERDER", "GELUID UIT", "GEEN GELUID", "PROBEER OPNIEUW", "LICHT",
+          "SPEELPAUZE", "TIJD VOOR EEN", "SPELLETJE!"]
 
 
 def label_font(size):
@@ -339,7 +340,7 @@ def build(out, review_wavs=False):
               for text in m["letters"]]
     game_glyphs = ["{" + ",".join(image(letter_mask(text, s), True) for s in (48, 64, 96)) + "}"
                    for text in m["letters"]]
-    labels = [image(mask(text, 36 if i == 0 else 26), True)
+    labels = [image(mask(text, 36 if text in ("KLANKTUIN", "SPEELPAUZE", "SPELLETJE!") else 26), True)
               for i, text in enumerate(LABELS)]
     icons = [image(icon_headphones(), True), image(icon_book(), True), image(icon_blocks(), True)]
     rows = []
@@ -353,6 +354,9 @@ def build(out, review_wavs=False):
                                 ("Image", "labels[]", labels), ("Image", "icons[]", icons)):
         cpp += f"const {type_} {name} = {{\n" + ",\n".join(values) + "\n};\n"
     cpp += "const uint8_t tileSounds[] = {" + ",".join(map(str, m["tile_sounds"])) + "};\n"
+    cpp += "const uint8_t tileSpellings[] = {" + ",".join(
+        str(m["letters"].index(text)) for text in m["letters"]) + "};\n"
+    cpp += "const uint8_t tileLetterCounts[] = {" + ",".join(str(len(text)) for text in m["letters"]) + "};\n"
     for name, value in (("assetBytes", len(blob)), ("maxImageBytes", max_image_bytes),
                         ("clipCount", len(clips)), ("wordCount", len(rows)),
                         ("soundCount", len(m["sounds"])), ("tileCount", len(glyphs))):

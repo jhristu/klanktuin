@@ -1,9 +1,10 @@
 #include "arcade.h"
+#include "arcade_art.h"
 #include "audio_decode.h"
 #include "maze.h"
 #include "model.h"
-#include "ui.h"
 #include "seaside.h"
+#include "ui.h"
 #include "image_cache.h"
 #include <algorithm>
 #include <cassert>
@@ -38,13 +39,17 @@ int main(int argc,char **argv) {
     std::vector<uint8_t> musicBlob((std::istreambuf_iterator<char>(musicIn)),{});
     assert(!musicBlob.empty() && musicBlob.size()==musicBytes);
     Plan plan;
+    const auto correctListen = [](const Model &model) {
+        return int(std::find(model.choices, model.choices+ListenChoiceCount, model.target)-model.choices);
+    };
     Model m(42);
     m.start(Mode::Listen,0);assert(m.takePlan(plan)&&plan.count==1);
-    const int wrong=m.choices[0]!=m.target?0:1;
+    const int correct=correctListen(m);
+    const int wrong=correct==0?1:0;
     m.answer(wrong,100);m.answer(wrong,200);
     assert(m.hint&&m.mistakes==2&&m.screen==Screen::Play);
     assert(m.takePlan(plan)&&plan.items[0].clip==m.choices[wrong]&&plan.items[2].clip==m.target);
-    m.answer(1-wrong,300);assert(m.screen==Screen::Win);
+    m.answer(correct,300);assert(m.screen==Screen::Win);
     m.tick(5000,false);assert(m.screen==Screen::Win); // plan not submitted yet
     assert(m.takePlan(plan));
     m.tick(10000,true);assert(m.screen==Screen::Win); // long audio cannot be cut off
@@ -56,15 +61,24 @@ int main(int argc,char **argv) {
     m.choose();assert(m.takePlan(plan)&&plan.count==0);
 
     // Build every word, including repeated tiles and the single-tile ui/ei words.
+    bool swappedSoundVariants = false;
     for(size_t w=0;w<wordCount;++w) {
         m.start(Mode::Build,0);m.word=w;m.filled=0;
         for(int i=0;i<m.current().length;++i){m.tray[i]=m.current().tiles[i];m.used[i]=false;}
+        for (int i=1;i<m.current().length;++i) {
+            if (m.tray[0]!=m.tray[i] && tileSpellings[m.tray[0]]==tileSpellings[m.tray[i]]) {
+                std::swap(m.tray[0],m.tray[i]);
+                swappedSoundVariants = true;
+                break;
+            }
+        }
         m.takePlan(plan);
         for(int i=0;i<m.current().length;++i) {
+            assert(m.matchesNextTile(i));
             m.answer(i,100+i*100);
             assert(m.filled==i+1&&m.used[i]);
             assert(m.takePlan(plan));
-            assert(plan.items[0].clip==tileSounds[m.tray[i]]);
+            assert(plan.items[0].clip==tileSounds[m.current().tiles[i]]);
         }
         assert(m.screen==Screen::Win);
         if(m.current().clip!=NoClip) assert(plan.items[plan.count-1].clip==m.current().clip);
@@ -73,6 +87,7 @@ int main(int argc,char **argv) {
         m.tick(100000,true);assert(m.screen==Screen::Win);
         m.tick(100001,false);assert(m.screen==Screen::Play);
     }
+    assert(swappedSoundVariants);
     m.start(Mode::Build,0);m.takePlan(plan);
     m.tick(5000,true);assert(!m.takePlan(plan));
     m.tick(9499,false);assert(!m.takePlan(plan));
@@ -90,9 +105,8 @@ int main(int argc,char **argv) {
     }
     // Success ends with the whole-word recording, not a phoneme sequence.
     m.start(Mode::Read, 0); m.word = uint16_t(trommel); m.takePlan(plan);
-    m.pictures[0] = m.current().picture;
-    m.pictures[1] = m.current().picture == 0 ? 1 : 0;
-    m.answer(0, 300);
+    m.pictures[3] = m.current().picture;
+    m.answer(3, 300);
     assert(m.screen == Screen::Win && m.takePlan(plan));
     assert(plan.items[plan.count - 1].clip == m.current().clip);
 
@@ -112,20 +126,21 @@ int main(int argc,char **argv) {
     assert(nav.word==trommel&&nav.filled==1&&nav.used[0]);
 
     // Breaks are earned across rounds and start only after success audio drains.
+    constexpr int64_t defaultPracticeMs=300000,defaultBreakMs=120000;
     Model practice(42);
-    practice.addPracticeTime(Model::PracticeMs); // chooser time does not count
+    practice.addPracticeTime(defaultPracticeMs); // chooser time does not count
     practice.start(Mode::Listen,0);
-    auto winListen = [&practice](int64_t now) {
-        practice.answer(practice.choices[0]==practice.target?0:1,now);
+    auto winListen = [&](int64_t now) {
+        practice.answer(correctListen(practice),now);
         assert(practice.screen==Screen::Win);
     };
     winListen(100);
     assert(practice.takePlan(plan));
     practice.tick(2000,false);
     assert(practice.screen==Screen::Play);
-    practice.addPracticeTime(Model::PracticeMs-1);
+    practice.addPracticeTime(defaultPracticeMs-1);
     practice.menu();
-    practice.addPracticeTime(Model::PracticeMs); // menu time does not count
+    practice.addPracticeTime(defaultPracticeMs); // menu time does not count
     practice.resume(2100);
     winListen(2200);
     assert(practice.takePlan(plan));
@@ -140,17 +155,23 @@ int main(int argc,char **argv) {
     practice.tick(6100,true);
     assert(practice.screen==Screen::Win);
     practice.tick(6200,false);
+    assert(practice.screen==Screen::BreakIntro&&practice.inArcade());
+    assert(practice.breakRemaining(9200)==0);
+    auto skippedIntro=practice;
+    skippedIntro.leaveArcade(6300);
+    assert(skippedIntro.screen==Screen::Play&&skippedIntro.takePlan(plan));
+    practice.beginBreak(9200);
     assert(practice.screen==Screen::Break);
-    assert(practice.breakRemaining(6200)==Model::BreakMs);
-    assert(practice.breakRemaining(6200+Model::BreakMs-1)==1);
-    assert(practice.breakRemaining(6200+Model::BreakMs)==0);
-    practice.addPracticeTime(Model::PracticeMs);
-    practice.leaveArcade(6200+Model::BreakMs);
+    assert(practice.breakRemaining(9200)==defaultBreakMs);
+    assert(practice.breakRemaining(9200+defaultBreakMs-1)==1);
+    assert(practice.breakRemaining(9200+defaultBreakMs)==0);
+    practice.addPracticeTime(defaultPracticeMs);
+    practice.leaveArcade(9200+defaultBreakMs);
     assert(practice.screen==Screen::Play&&practice.mode==Mode::Listen);
     assert(practice.takePlan(plan)&&plan.items[0].clip==practice.target);
-    winListen(67000);
+    winListen(130000);
     assert(practice.takePlan(plan));
-    practice.tick(69000,false);
+    practice.tick(132000,false);
     assert(practice.screen==Screen::Play); // a new five-minute interval
 
     // Known G.711 values and resampling continuity/edges for every real clip.
@@ -181,25 +202,131 @@ int main(int argc,char **argv) {
     for(int i=0;i<CountIcons;++i)assert(imagePixels(icons[i]));
     wc::Gfx gfx;assert(gfx.init());Ui ui(gfx);Settings settings;
     m.choose();ui.draw(m,settings,0);save(gfx,std::string(argv[2])+"/choose.ppm");
+    const auto idleFace=gfx.pixels()[120*wc::Gfx::W+110];
+    ui.press(m,settings,110,120,10);
+    ui.draw(m,settings,10);
+    assert(m.screen==Screen::Choose&&gfx.pixels()[120*wc::Gfx::W+110]!=idleFace);
+    ui.tap(m,settings,233,233,30); // Lift in the inactive center.
+    ui.draw(m,settings,30);
+    assert(m.screen==Screen::Choose&&gfx.pixels()[120*wc::Gfx::W+110]==idleFace);
     for(const auto mode:{Mode::Listen,Mode::Read,Mode::Build}) {
         m.start(mode,0);ui.draw(m,settings,0);
         save(gfx,std::string(argv[2])+"/"+(mode==Mode::Listen?"listen":mode==Mode::Read?"read":"build")+".ppm");
     }
+    // A card sinks under the finger, stays down while it is held, and springs back on the lift.
+    {
+        const auto *fontein=std::find_if(words,words+wordCount,[](const Word &word) {
+            return std::string(word.text)=="fontein";
+        });
+        assert(fontein!=words+wordCount);
+        Model pressed(7);
+        pressed.start(Mode::Build,0);
+        pressed.word=fontein-words;
+        const auto &word=pressed.current();
+        for(int i=0;i<word.length;++i){pressed.tray[i]=word.tiles[i];pressed.used[i]=false;}
+        const int cx=tileX(0,word.length),top=trayY(word.length)-41,bottom=top+81;
+        const auto pixel=[&](int px,int py) { return gfx.pixels()[py*wc::Gfx::W+px]; };
+        ui.draw(pressed,settings,0);
+        const auto above=pixel(cx,top+2);
+        const auto below=pixel(cx,bottom-2);
+        ui.press(pressed,settings,cx,trayY(word.length),0);
+        ui.draw(pressed,settings,0);                          // the very frame the finger lands
+        assert(pixel(cx,top+2)!=above);                       // the top edge has come down
+        assert(pixel(cx,bottom-2)!=below);                    // and the bottom edge has come up
+        save(gfx,std::string(argv[2])+"/build-pressed.ppm");
+        const auto pressedTop=pixel(cx,top+2);
+        ui.draw(pressed,settings,900);
+        assert(pixel(cx,top+2)==pressedTop);                  // held: it does not drift
+        pressed.releaseTap(900);                              // lift without a tap
+        ui.draw(pressed,settings,900+TapAnimation::DurationMs);
+        assert(pixel(cx,top+2)==above);
+        assert(pixel(cx,bottom-2)==below);                    // back to its resting footprint
+        assert(pressed.filled==0);
+        ui.press(pressed,settings,cx,trayY(word.length),1000);
+        ui.tap(pressed,settings,cx,trayY(word.length),1300);   // the lift places the letter
+        assert(pressed.filled==1&&pressed.used[0]);
+        ui.draw(pressed,settings,1310);
+        assert(pixel(cx,top+2)!=above);                       // still pressed around the letter
+
+        // After spelling "fon", the second n remains available, but f must not return.
+        ui.tap(pressed,settings,tileX(1,word.length),trayY(word.length),1400);
+        ui.tap(pressed,settings,tileX(2,word.length),trayY(word.length),1500);
+        assert(pressed.filled==3&&pressed.used[2]&&!pressed.used[5]);
+        assert(pressed.takePlan(plan));
+
+        // Pressing a used tray slot must leave the empty tray and placed letter alone.
+        const int64_t afterPlacement=1500+TapAnimation::DurationMs;
+        pressed.tick(afterPlacement,false);
+        ui.draw(pressed,settings,afterPlacement);
+        const auto emptyTray=pixel(cx,top+2);
+        const auto placedTile=pixel(cx,220);
+        ui.press(pressed,settings,cx,trayY(word.length),afterPlacement+10);
+        ui.draw(pressed,settings,afterPlacement+10);
+        assert(pixel(cx,top+2)==emptyTray&&pixel(cx,220)==placedTile);
+        assert(pressed.tapAnimation().control==TapControl::None);
+        ui.tap(pressed,settings,cx,trayY(word.length),afterPlacement+20);
+        assert(pressed.filled==3&&pressed.used[0]&&!pressed.takePlan(plan));
+    }
     // Exercise the layouts through the same hit testing used on the watch.
+    constexpr int listenX[] = {174,292,174,292}, listenY[] = {232,232,350,350};
+    Model listening(42);
+    unsigned listenPositions=0;
+    for(size_t round=0;round<soundCount;++round) {
+        listening.start(Mode::Listen,0);
+        for(int i=0;i<ListenChoiceCount;++i) {
+            assert(listening.choices[i]<soundCount);
+            assert(std::find(listening.choices,listening.choices+i,listening.choices[i])==listening.choices+i);
+        }
+        const int right=correctListen(listening);
+        assert(right<ListenChoiceCount);
+        listenPositions|=1u<<right;
+        ui.tap(listening,settings,listenX[right],listenY[right],100);
+        assert(listening.screen==Screen::Win);
+    }
+    assert(listenPositions==(1u<<ListenChoiceCount)-1);
     m.start(Mode::Listen,0);m.takePlan(plan);
-    const int listenWrong=m.choices[0]==m.target?1:0;
-    ui.tap(m,settings,143+listenWrong*180,306,100);
-    ui.tap(m,settings,143+listenWrong*180,306,200);
+    ui.tap(m,settings,233,125,50);
+    assert(m.takePlan(plan)&&plan.count==1&&plan.items[0].clip==m.target);
+    const int listenRight=correctListen(m);
+    const int listenWrong=listenRight==3?2:3;
+    ui.tap(m,settings,listenX[listenWrong],listenY[listenWrong],100);
+    ui.tap(m,settings,listenX[listenWrong],listenY[listenWrong],200);
     assert(m.hint&&m.mistakes==2);
     ui.draw(m,settings,225);save(gfx,std::string(argv[2])+"/listen-hint.ppm");
-    ui.tap(m,settings,143+(1-listenWrong)*180,306,500);
+    ui.tap(m,settings,listenX[listenRight],listenY[listenRight],500);
     assert(m.screen==Screen::Win);
     ui.draw(m,settings,1000);save(gfx,std::string(argv[2])+"/listen-win.ppm");
+    // Each LEES picture is distinct and can be selected through the watch UI.
+    constexpr int readX[] = {174,292,174,292}, readY[] = {278,278,386,386};
+    Model reading(42);
+    unsigned readPositions=0;
+    for(int round=0;round<32;++round) {
+        reading.start(Mode::Read,0);
+        int answer=-1;
+        for(int i=0;i<ReadChoiceCount;++i) {
+            for(int j=0;j<i;++j)assert(reading.pictures[i]!=reading.pictures[j]);
+            if(reading.pictures[i]==reading.current().picture)answer=i;
+        }
+        assert(answer>=0);
+        readPositions|=1u<<answer;
+        for(int i=0;i<ReadChoiceCount;++i) {
+            if(i==answer)continue;
+            ui.tap(reading,settings,readX[i],readY[i],100);
+            assert(reading.screen==Screen::Play&&reading.wrong==i);
+        }
+        assert(reading.mistakes==3&&reading.hint);
+        ui.tap(reading,settings,readX[answer],readY[answer],200);
+        assert(reading.screen==Screen::Win);
+        if(round==0) {
+            ui.draw(reading,settings,400);save(gfx,std::string(argv[2])+"/read-win.ppm");
+        }
+    }
+    assert(readPositions==(1u<<ReadChoiceCount)-1);
     // The exact target native UI is exercised for every word, including six tiles.
     for(size_t w=0;w<wordCount;++w) {
         m.start(Mode::Read,0);m.word=w;ui.draw(m,settings,0);
         for(int i=0;i<m.current().length;++i) {
-            ui.tap(m,settings,tileX(i,m.current().length),177,1);
+            ui.tap(m,settings,tileX(i,m.current().length),163,1);
             assert(m.takePlan(plan)&&plan.items[0].clip==tileSounds[m.current().tiles[i]]);
         }
         m.start(Mode::Build,0);m.word=w;
@@ -207,23 +334,84 @@ int main(int argc,char **argv) {
         ui.draw(m,settings,0);
         if(m.current().length==6)save(gfx,std::string(argv[2])+"/build-six.ppm");
         if(m.current().length==7)save(gfx,std::string(argv[2])+"/build-seven.ppm");
+        int64_t tapAt=100;
         for(int i=0;i<m.current().length;++i) {
-            ui.tap(m,settings,tileX(i,m.current().length),trayY(m.current().length),100+i*100);
+            ui.tap(m,settings,tileX(i,m.current().length),trayY(m.current().length),tapAt);
             assert(m.filled==i+1);
             if(m.current().length==6&&i==1) {
-                ui.draw(m,settings,220);save(gfx,std::string(argv[2])+"/build-progress.ppm");
+                const int x=tileX(i,m.current().length);
+                const int top=trayY(m.current().length)-41;
+                ui.draw(m,settings,tapAt+40);
+                const auto pixel=[&](int y) { return gfx.pixels()[y*wc::Gfx::W+x]; };
+                const auto pressedFace=pixel(top+10);
+                assert(pixel(top+2)!=pressedFace); // card has moved down
+                ui.draw(m,settings,tapAt+TapAnimation::DurationMs);
+                assert(pixel(top+10)!=pressedFace); // tray is a placeholder again
+                save(gfx,std::string(argv[2])+"/build-progress.ppm");
                 // A placed tile is still replayable at its new position.
-                ui.tap(m,settings,tileX(0,m.current().length),244,225);
+                ui.tap(m,settings,tileX(0,m.current().length),244,tapAt+180);
                 assert(m.takePlan(plan)&&plan.items[0].clip==tileSounds[m.current().tiles[0]]);
             }
+            tapAt+=250;
         }
         assert(m.screen==Screen::Win);
         if(m.current().length==6) {
-            ui.draw(m,settings,1100);save(gfx,std::string(argv[2])+"/build-win.ppm");
+            ui.draw(m,settings,tapAt);save(gfx,std::string(argv[2])+"/build-win.ppm");
         }
     }
     assert(beepClip<clipCount);
     m.menu();ui.draw(m,settings,0,72);save(gfx,std::string(argv[2])+"/menu.ppm");
+    const std::vector<wc::Color> menuWithoutCharging(gfx.pixels(),gfx.pixels()+wc::Gfx::W*wc::Gfx::H);
+    ui.draw(m,settings,0,72,PowerState::Charging);save(gfx,std::string(argv[2])+"/menu-charging.ppm");
+    assert(!std::equal(menuWithoutCharging.begin(),menuWithoutCharging.end(),gfx.pixels()));
+    const std::vector<wc::Color> chargingBase(gfx.pixels(),gfx.pixels()+menuWithoutCharging.size());
+    const auto changedPixels=[&]() {
+        int count=0;
+        for(size_t i=0;i<chargingBase.size();++i)
+            if(chargingBase[i]!=gfx.pixels()[i])++count;
+        return count;
+    };
+    ui.draw(m,settings,500,72,PowerState::Charging);
+    const int partial=changedPixels();
+    ui.draw(m,settings,1000,72,PowerState::Charging);
+    assert(partial>0&&changedPixels()>partial);
+    save(gfx,std::string(argv[2])+"/menu-top-up.ppm");
+    ui.draw(m,settings,2500,72,PowerState::Charging);
+    assert(changedPixels()==0);
+    ui.draw(m,settings,1000,72,PowerState::Usb);
+    assert(changedPixels()==0); // USB without charging keeps the bolt but stops the fill.
+    ui.draw(m,settings,1000,72,PowerState::Battery);
+    assert(std::equal(menuWithoutCharging.begin(),menuWithoutCharging.end(),gfx.pixels()));
+    // Both timing rows use the watch's touch targets and independently drive the transition.
+    constexpr int64_t presetMs[]={30000,120000,300000};
+    for(int i=0;i<3;++i) {
+        Model timed(42);
+        timed.start(Mode::Listen,0);
+        timed.menu();
+        assert(ui.tap(timed,settings,337,92,0)==UiAction::None&&timed.screen==Screen::Timing);
+        ui.tap(timed,settings,131+i*102,177,0);
+        const int breakPreset=(i+1)%3;
+        ui.tap(timed,settings,131+breakPreset*102,305,0);
+        if(i==0) {
+            ui.draw(timed,settings,0);
+            save(gfx,std::string(argv[2])+"/timing.ppm");
+        }
+        assert(ui.tap(timed,settings,233,416,0)==UiAction::None&&timed.screen==Screen::Menu);
+        assert(timed.beforeMenu==Screen::Play);
+        timed.resume(0);
+        timed.addPracticeTime(presetMs[i]-1);
+        timed.answer(correctListen(timed),0);
+        assert(timed.takePlan(plan));
+        timed.tick(1300,false);
+        assert(timed.screen==Screen::Play);
+        timed.addPracticeTime(1);
+        timed.answer(correctListen(timed),1400);
+        assert(timed.takePlan(plan));
+        timed.tick(2700,false);
+        assert(timed.screen==Screen::BreakIntro);
+        timed.beginBreak(5700);
+        assert(timed.screen==Screen::Break&&timed.breakRemaining(5700)==presetMs[breakPreset]);
+    }
     assert(ui.tap(m,settings,233,137,0)==UiAction::Volume);
     assert(ui.tap(m,settings,233,185,0)==UiAction::Brightness);
     assert(ui.tap(m,settings,233,281,0)==UiAction::Sleep);
@@ -254,6 +442,11 @@ int main(int argc,char **argv) {
     ui.tap(nav,settings,233,400,2800);
     ui.tap(nav,settings,233,400,3000);
     assert(nav.screen==Screen::ArcadePicker&&!nav.inArcade());
+    drawBreakIntro(gfx,0);
+    assert(std::all_of(gfx.pixels(),gfx.pixels()+wc::Gfx::W*wc::Gfx::H,
+                       [](wc::Color color){return color==wc::colors::black;}));
+    drawBreakIntro(gfx,255);
+    save(gfx,std::string(argv[2])+"/break-intro.ppm");
     ui.draw(nav,settings,3000);
     save(gfx,std::string(argv[2])+"/arcade-picker.ppm");
     ArcadeGame picked=ArcadeGame::Maze;
@@ -271,13 +464,13 @@ int main(int argc,char **argv) {
         assert(Arcade::randomGame(i)==picked&&Arcade::randomGame(i+6)==picked);
     }
     nav.enterArcade();
-    nav.tick(3000+Model::BreakMs,false);
+    nav.tick(3000+defaultBreakMs,false);
     assert(nav.screen==Screen::Arcade&&nav.inArcade());
-    nav.leaveArcade(3000+Model::BreakMs);
+    nav.leaveArcade(3000+defaultBreakMs);
     assert(nav.screen==Screen::ArcadePicker);
-    nav.leaveArcade(3000+Model::BreakMs);
+    nav.leaveArcade(3000+defaultBreakMs);
     assert(nav.screen==Screen::Menu);
-    ui.tap(nav,settings,233,329,64000);
+    ui.tap(nav,settings,233,329,124000);
     assert(nav.screen==Screen::Play&&nav.word==trommel&&nav.filled==1&&nav.used[0]);
 
     Arcade arcade;

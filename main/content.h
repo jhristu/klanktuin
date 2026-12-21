@@ -18,6 +18,8 @@ extern const size_t wordCount;
 extern const size_t soundCount;
 extern const size_t tileCount;
 extern const uint8_t tileSounds[];
+extern const uint8_t tileSpellings[];
+extern const uint8_t tileLetterCounts[];
 extern const Image pictures[];
 // Three sizes per tile: 48, 64, 80 physical pixels, antialiased coverage masks.
 extern const Image letters[][3];
@@ -53,6 +55,6 @@ extern const uint16_t flappyMusicClip;
 extern const uint16_t raceMusicClip;
 extern const uint16_t penaltyMusicClip;
 enum Label { Title, Listen, Read, Build, Sound, Again, Choose, Sleep, Resume,
-             Muted, AudioError, Retry, Brightness, CountLabels };
+             Muted, AudioError, Retry, Brightness, BreakSettings, TimeForGame, GameBreak, CountLabels };
 enum Icon { Headphones, Book, Blocks, CountIcons };
 }

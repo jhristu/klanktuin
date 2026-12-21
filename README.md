@@ -16,7 +16,8 @@ built with **ESP-IDF 5.5.5**. Boots directly into LUISTER, LEES, and BOUW.
   Pictures scale to 96–104 pixels with
   premultiplied-alpha filtering. BOUW marks the next slot, retains used-tile
   placeholders, and shows word progress; completed rounds get a brief visual
-  reward. The chooser uses a warm red/yellow/orange palette and custom
+  reward. The menus use the Seaside Kiosk palette: sand and cream surfaces,
+  navy lettering, and sea-glass, coral, and yellow activity wedges with custom
   headphones, open-book, and building-block activity icons.
 - Phonics assets, graphics, and sound effects are linked into **read-only flash**.
   Arcade music is flashed separately and loaded into PSRAM at startup.
@@ -146,6 +147,7 @@ BOOT-based USB flashing remains the recovery path even if the app cannot start.
 | Swipe left | Open settings/pause menu |
 | Upper button (PWR), while awake | Cycle game → settings → main chooser → current game; skip the game if none has started |
 | GELUID / LICHT | Cycle volume / brightness |
+| Three dots in settings | Set the practice time before Speeltuin and the break length |
 | Lower button (BOOT) or SLAPEN | Screen off / sleep |
 | Either button while sleeping | Wake; return to the previous screen, or open the chooser after deep sleep |
 
@@ -157,7 +159,11 @@ switches to deep sleep after five minutes, or sooner if light sleep fails.
 Either button wakes the watch on USB or battery.
 
 Practice time carries across LUISTER, LEES, and BOUW. Only unmuted rounds
-count, and the clock pauses after 30 seconds without input. In the maze,
+count, and the clock pauses after 30 seconds without input. **OEFENTIJD TOT PAUZE**
+defaults to five minutes and **PAUZEDUUR** to two minutes. Both offer **KORT**
+(30 sec), **MIDDEL** (2 min), and **LANG** (5 min). To test the transition,
+set **OEFENTIJD TOT PAUZE** to **KORT** and finish a round after 30 seconds
+of active practice. In the maze,
 tilt the watch to roll the marble to the flag. Falling in a hole resets the
 marble; reaching the flag generates a new board.
 
