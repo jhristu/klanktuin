@@ -134,8 +134,11 @@ void task(void *) {
             if(item.clip==NoClip) total=size_t(item.gapMs)*OutputRate/1000;
             else {
                 if(item.clip>=clipCount) { ok=false; total=0; }
-                else { const auto &c=clips[item.clip]; total=outputSamples(c);
-                    if(position<total) out[i]=decodeSample(c,assets,position);
+                else {
+                    const auto &c=clips[item.clip];
+                    const auto *source=c.inMusicPartition?musicData:assets;
+                    total=source?outputSamples(c):0;
+                    if(position<total)out[i]=decodeSample(c,source,position);
                 }
             }
             if(++position>=total) {++segment;position=0;}
@@ -171,7 +174,7 @@ void task(void *) {
 }
 bool init() {
     if(!startCodec())return false;
-    if(!loadMusic())ESP_LOGW("speech","continuing without arcade music");
+    if(!loadMusic())ESP_LOGW("speech","continuing without arcade music and announcements");
     queue=xQueueCreate(1,sizeof(Command));
     if(!queue)return false;
     ok=true;

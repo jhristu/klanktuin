@@ -30,14 +30,14 @@ built with **ESP-IDF 5.5.5**. Boots directly into LUISTER, LEES, and BOUW.
 - Bounded, replaceable playback sequences. Success waits for the final phoneme,
   chime, whole word, and DMA drain before starting the next round.
 - Eight ElevenLabs sound effects and six looping instrumental tracks (11.025 kHz
-  G.711 µ-law), one per arcade game, stored in flash for offline play.
+  G.711 µ-law) stored in flash for offline play.
 - Partial display transfers: a shadow framebuffer identifies changed bands.
-- Volume and brightness settings in NVS; touch/swipe controls; sleep/wake;
-  automatic dim/off. The motion sensor is used only for the marble games,
-  Grand Prix, and Penalty.
-- After five minutes of active phonics practice, wait for the current round's
-  audio and feedback to finish, then open a randomly selected arcade game.
-  After one minute, the player can finish the level or attempt already in
+- Volume, brightness, and timing settings in NVS; touch/swipe controls; sleep/wake;
+  automatic dim/off. The motion sensor is used only for Knikkers and Grand Prix.
+- After the active phonics practice timer reaches its limit, wait for the current
+  round's audio and feedback to finish, then open the next arcade game.
+  Timed breaks cycle through all six games in menu order, starting over after the last.
+  When the break timer runs out, the player can finish the level or attempt already in
   progress. The same phonics activity then resumes with its next word. Swipe
   right or press the upper button to return to practice early.
 - Host tests using the **same model, audio decoder, and renderer** as the firmware.
@@ -77,7 +77,7 @@ Artifacts:
 | `build-idf/partition_table/partition-table.bin` | Factory app and music partition layout |
 | `build-idf/flash_args` | Generated flash offsets and image filenames |
 | `generated/report.json` | Content counts, size, and SHA-256 |
-| `generated/music.bin` | Six arcade loops for the music data partition |
+| `generated/music.bin` | Six arcade loops and six spoken cues for the music data partition |
 
 Each build also writes one review WAV per word to `generated/wav/` (for example
 `w011-koe.wav`). These are decoded exactly as the firmware plays them, so the
@@ -185,21 +185,30 @@ For the hidden **SPEELTUIN**, open settings and tap the blank area below
 - **GRAND PRIX**: tap to start, then turn the watch like a steering wheel.
   Speed is automatic. Race five rivals over three laps, then tap to generate a
   new circuit. Tap during the race to pause or resume.
-- **PENALTY**: hold the watch upright, turn it left or right, and tip it forward
-  or back to aim. The sight turns green when the goalkeeper leaves a gap.
-  Tap to kick at the strength shown on the cycling meter. Below the white mark,
-  the shot falls short; above it, more power makes the ball fly faster.
+- **SPRINGEN**: every ride starts with a random horse and continues until a miss,
+  including during timed breaks.
+  The gallop speeds up after every clear, reaching triple speed after 30.
+  The first background is random. Each ride advances through day, rain and sunset.
+  Tap to leap over rails, hay bales, logs and water. A jump that peaks over
+  the obstacle earns a gold star. Earn one point per clear and one extra per
+  star. Tap anywhere to retry.
 
 Swipe right or press the upper button to return to the game picker. Do the
 same from the picker to open settings. Playing in the Speeltuin doesn't affect
 the practice timer.
 
-Each game has its own soundtrack: dreamy underwater synths for KNIKKERS
+The soundtracks are dreamy underwater synths for KNIKKERS
 (including the timed break), soft electronic plucks for ECHO, a marimba groove
-for HOOPS, breezy bossa nova for FLAPPY BIRD, chiptune for GRAND PRIX, and
-stadium funk for PENALTY. ECHO plays its loop while waiting to start or retry,
-so the memory tones stay clear.
+for HOOPS and SPRINGEN, breezy bossa nova for FLAPPY BIRD, and chiptune for GRAND PRIX.
+ECHO plays its loop while waiting to start or retry, so the memory tones stay clear.
 **GELUID** controls the volume of both effects and music.
+
+Timed breaks open with a short **TIJD VOOR EEN SPELLETJE!** splash before the
+break timer starts. A Dutch ElevenLabs voice announces the game when it appears,
+both during timed breaks and when selected from **SPEELTUIN**.
+
+KNIKKERS, ECHO, and HOOPS use [Pixelcore-baked artwork](tools/pixelcore/README.md)
+rendered by the watch's native arcade engine.
 
 ## Host verification and screenshots
 
@@ -214,7 +223,7 @@ This compiles a native C++ executable with AddressSanitizer and UBSan and checks
 - Win screens wait for speech completion, including delayed submission.
 - Wrong-answer hints, menu cancellation, mute, and idle hints.
 - Break timing, return to practice, and native maze rendering.
-- All three Flappy Bird skies, including a fresh pick on retry.
+- Flappy Bird's day, sunset, and night skies rotate on a new game or retry.
 - Mu-law reference values and interpolation across block boundaries for every clip.
 - Rendering and tile touch targets for all 350 words.
 
@@ -257,9 +266,8 @@ Memory strategy:
 - One internal display DMA band: **14,912 bytes**.
 - Speech output block: **440 bytes**, plus four 220-frame I2S DMA buffers,
   task stacks, and codec/driver allocations.
-- **15,511,492 bytes** of generated content are linked into the app, including
-  the 250 word clips and arcade effects. The six music loops use **820,365
-  bytes** in the separate music partition.
+- Word clips and arcade effects are linked into the app. The six arcade
+  loops and six announcements share the separate 2 MiB music partition.
 
 This deliberately uses a shadow framebuffer instead of implementing per-widget
 invalidation in the first version. It makes unchanged pixels cheap to transmit
@@ -349,6 +357,7 @@ ElevenLabs Sound Effects and Music prompts. With `ffmpeg` installed and
 ```sh
 .venv/bin/python tools/make_game_audio.py                          # generate missing assets
 .venv/bin/python tools/make_game_audio.py --only maze_loop --force   # replace the KNIKKERS loop
+.venv/bin/python tools/make_game_audio.py --only horse_loop --force  # replace the Springen loop
 ```
 
 The script writes 22.05 kHz mono PCM16 effects and 11.025 kHz mono µ-law music
@@ -365,6 +374,9 @@ the mixes with the existing announcer:
 ```
 
 Include `--only race_announce` to regenerate the voice as well.
+
+Use `.venv/bin/python tools/make_game_audio.py --announcements --force` to
+regenerate the Dutch break announcement and five game names with ElevenLabs.
 
 ## Provenance
 

@@ -10,19 +10,41 @@ import struct
 import sys
 import wave
 import zlib
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageEnhance, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 LABEL_FONT = ROOT / "content/fonts/Nunito[wght].ttf"
+PICKER = {"KNIKKERS": "maze", "ECHO": "echo", "HOOPS": "hoops", "FLAPPY BIRD": "flappy",
+          "GRAND PRIX": "race", "SPRINGEN": "horse"}
 LABELS = ["KLANKTUIN", "LUISTER", "LEES", "BOUW", "GELUID", "OPNIEUW",
           "KIES SPEL", "SLAPEN", "VERDER", "GELUID UIT", "GEEN GELUID", "PROBEER OPNIEUW", "LICHT",
-          "SPEELPAUZE", "TIJD VOOR EEN", "SPELLETJE!"]
+          "SPEELTUIN", *PICKER, "SPEELPAUZE",
+          "TIJD VOOR EEN", "SPELLETJE!"]
 
 
 def label_font(size):
     font = ImageFont.truetype(str(LABEL_FONT), size)
     font.set_variation_by_axes([800])
     return font
+
+
+def echo_pressed(dial, light):
+    """Recess the pad within its original footprint and lower its face."""
+    bounds = light.getbbox()
+    face = dial.crop(bounds)
+    note = light.crop(bounds)
+    mask = note.getchannel("A")
+    # Keep a little of the pad's color in the exposed well and on the lowered face.
+    pressed = ImageEnhance.Brightness(face).enhance(0.38)
+    cap = Image.composite(Image.blend(face, note, 0.26), face, mask)
+    cap.putalpha(mask)
+    width, height = cap.size
+    cap = cap.resize((round(width * 0.90), round(height * 0.90)), Image.Resampling.NEAREST)
+    pressed.paste(cap, ((width - cap.width) // 2, (height - cap.height) // 2 + 3), cap)
+    pressed.putalpha(mask)
+    overlay = Image.new("RGBA", dial.size)
+    overlay.paste(pressed, bounds[:2])
+    return overlay
 
 
 def validate(m):
@@ -228,6 +250,7 @@ def write_review_wavs(out, m):
 
 
 def build(out, review_wavs=False):
+    from springen import horse_frames, hurdle, hay, logs, water, star, landscape
     m = json.loads((ROOT / "content/manifest.json").read_text())
     validate(m)
     validate_pronunciations(m)
@@ -298,8 +321,9 @@ def build(out, review_wavs=False):
         if len(data) > rate * (2 if encoding == "Pcm16" else 1) * max_seconds:
             raise ValueError(f"clip longer than {max_seconds} seconds")
         table = clips if table is None else table
+        storage_flag = ", true" if store is not None else ""
         table.append(f"{{{pack(blob if store is None else store, data)}, {len(data)}, "
-                     f"{rate}, Encoding::{encoding}}}")
+                     f"{rate}, Encoding::{encoding}{storage_flag}}}")
         return len(table) - 1
     for sound in m["sounds"]:
         clip((ROOT / "content/audio" / (sound + ".pcm")).read_bytes(), 22050, "Pcm16")
@@ -328,16 +352,37 @@ def build(out, review_wavs=False):
                       min(1, i / 110, (count - i) / 550)) for i in range(count)]
         echo_notes.append(clip(struct.pack("<" + "h" * count, *note), 22050, "Pcm16"))
     effects = (("arcadeSuccessClip", "success"), ("arcadeMissClip", "miss"),
-               ("hoopsShotClip", "shot"), ("birdFlapClip", "flap"),
+               ("hoopsShotClip", "shot"), ("hoopsBonkClip", "hoops_bonk"),
+               ("birdFlapClip", "flap"),
                ("arcadeScoreClip", "score"), ("birdCrashClip", "bird_crash"),
                ("marbleDropClip", "marble_drop"), ("raceGoClip", "race_go"),
                ("raceLapClip", "race_lap"), ("raceFinalLapClip", "race_final_lap"),
-               ("raceFinishClip", "race_finish"), ("penaltyGoalClip", "penalty_goal"))
+               ("raceFinishClip", "race_finish"))
+    announcements = (("breakAnnouncementClip", "break_announcement"),
+                     ("mazeAnnouncementClip", "announce_maze"),
+                     ("echoAnnouncementClip", "announce_echo"),
+                     ("hoopsAnnouncementClip", "announce_hoops"),
+                     ("flappyAnnouncementClip", "announce_flappy"),
+                     ("grandPrixAnnouncementClip", "announce_grand_prix"))
     audio_dir = ROOT / "content/game_audio"
-    effect_limits = {"race_lap": 1.5, "race_final_lap": 3, "race_finish": 1.5, "penalty_goal": 1.5}
+    effect_limits = {"race_lap": 1.5, "race_final_lap": 3, "race_finish": 1.5}
     game_clips = {symbol: clip((audio_dir / f"{name}.pcm").read_bytes(),
                                OUTPUT_RATE, "Pcm16", max_seconds=effect_limits.get(name, 1))
                   for symbol, name in effects}
+    # Stagger two hoof strikes, with a hollow knock and a short hard attack.
+    hoof = []
+    for i in range(round(.15 * OUTPUT_RATE)):
+        sample = 0
+        for delay, pitch, volume in ((0, 265, .82), (.078, 195, .72)):
+            t = i / OUTPUT_RATE - delay
+            if t >= 0:
+                phase = math.tau * pitch * t
+                sample += volume * min(1, t * 1600) * (
+                    8000 * math.exp(-62*t) * math.sin(phase)
+                    + 6000 * math.exp(-110*t) * math.sin(phase*2.7)
+                    + 5000 * math.exp(-290*t) * math.sin(phase*6.4))
+        hoof.append(round(sample))
+    game_clips["hoofClip"] = clip(struct.pack(f"<{len(hoof)}h", *hoof), OUTPUT_RATE, "Pcm16")
     # A short rubber squeal: two close, wavering pitches with a soft release.
     skid = []
     phase = 0.0
@@ -351,9 +396,33 @@ def build(out, review_wavs=False):
         skid.append(round(envelope * (4200 * math.sin(phase) + 2300 * math.sin(1.09 * phase)
                                       + 950 * math.sin(3 * phase))))
     game_clips["raceSkidClip"] = clip(struct.pack(f"<{count}h", *skid), OUTPUT_RATE, "Pcm16")
+    # A bright pickup arpeggio over a rising, fluttering rocket whoosh.
+    turbo = []
+    phase = 0.0
+    count = round(1.15 * OUTPUT_RATE)
+    for i in range(count):
+        t = i / OUTPUT_RATE
+        progress = i / (count - 1)
+        hz = 105 + 790 * progress ** .65
+        phase += math.tau * hz / OUTPUT_RATE
+        envelope = min(1, t / .035) * (1 - progress) ** 1.5
+        flutter = .78 + .22 * math.sin(math.tau * 25 * t)
+        whoosh = flutter * (5400 * math.sin(phase) + 2300 * math.sin(2 * phase)
+                            + 1200 * math.sin(3 * phase))
+        note_time = t % .075
+        note_index = int(t / .075)
+        arpeggio = 0
+        if note_index < 4:
+            hz = (523.25, 659.25, 783.99, 1046.50)[note_index]
+            arpeggio = (6800 * min(1, note_time / .006) * (1 - note_time / .075) ** 2
+                        * math.sin(math.tau * hz * note_time))
+        turbo.append(round(envelope * whoosh + arpeggio))
+    game_clips["birdTurboClip"] = clip(struct.pack(f"<{count}h", *turbo), OUTPUT_RATE, "Pcm16")
+    game_clips["hoopsAirballClip"] = clip((audio_dir / "airball.pcm").read_bytes(),
+                                        OUTPUT_RATE, "Pcm16", max_seconds=2)
     music = (("mazeMusicClip", "maze_loop"), ("echoMusicClip", "echo_loop"),
              ("hoopsMusicClip", "hoops_loop"), ("flappyMusicClip", "flappy_loop"),
-             ("raceMusicClip", "race_loop"), ("penaltyMusicClip", "penalty_loop"))
+             ("raceMusicClip", "race_loop"), ("horseMusicClip", "horse_loop"))
     music_seconds = {}
     music_symbols = []
     music_rate = OUTPUT_RATE // 2
@@ -363,16 +432,37 @@ def build(out, review_wavs=False):
                      table=music_clips, store=music_blob)
         music_symbols.append((symbol, index))
         music_seconds[name] = round(len(data) / music_rate, 2)
+    for symbol, name in announcements:
+        game_clips[symbol] = clip((audio_dir / f"{name}.pcm").read_bytes(),
+                                  OUTPUT_RATE, "Pcm16", max_seconds=2.6, store=music_blob)
     pics = [image(Image.open(ROOT / "content/pictures" / (w["picture"] + ".png")).convert("RGBA")
                   .resize((72, 72), Image.Resampling.LANCZOS)) for w in m["words"]]
     glyphs = ["{" + ",".join(image(letter_mask(text, s, baseline=False), True) for s in (48, 64, 80)) + "}"
               for text in m["letters"]]
     game_glyphs = ["{" + ",".join(image(letter_mask(text, s), True) for s in (48, 64, 96)) + "}"
                    for text in m["letters"]]
-    labels = [image(mask(text, 36 if text in ("KLANKTUIN", "SPEELPAUZE", "SPELLETJE!") else 26), True)
-              for i, text in enumerate(LABELS)]
+    titles = ("KLANKTUIN", "SPEELTUIN", "SPEELPAUZE", "SPELLETJE!")
+    labels = [image(mask(text, 36 if text in titles else 18 if text in PICKER else 26), True)
+              for text in LABELS]
+    previews = [image(load_arcade_art(f"picker-{name}")) for name in PICKER.values()]
     icons = [image(icon_headphones(), True), image(icon_book(), True), image(icon_blocks(), True)]
+    echo_dial = load_arcade_art("echo")
+    echo_pad_names = [f"echo-{color}" for color in ("green", "red", "blue", "amber")]
+    echo_pressed_art = [
+        arcade_art(f"{name}-pressed", True, echo_pressed(echo_dial, load_arcade_art(name)))
+        for name in echo_pad_names
+    ]
+    weather = ("day", "rain", "sunset")
+    fields = [arcade_art(scene, art=landscape(scene)) for scene in weather]
     arcade_plates = [
+        ("horseFieldArt[3]", "{" + ",".join(fields) + "}"),
+        ("hoopsCourtArt", arcade_art("court")),
+        ("hoopsBallArt", arcade_art("ball", True)),
+        ("hoopsShooters[3]", arcade_art_set(f"shooter{i}" for i in range(3))),
+        ("echoDialArt", arcade_art("echo", art=echo_dial)),
+        ("echoLights[4]", arcade_art_set(echo_pad_names)),
+        ("echoPressedArt[4]", "{" + ",".join(echo_pressed_art) + "}"),
+        ("echoGoodArt", arcade_art("echo-good", True)),
         ("mazeBackArt", arcade_art("maze-back")),
         ("mazeFloorArt", arcade_art("maze-floor", True)),
         ("mazeGoalArt", arcade_art("maze-goal", True)),
@@ -382,14 +472,20 @@ def build(out, review_wavs=False):
         ("mazeStarts[2]", arcade_art_set(f"maze-start-{n}" for n in (7, 9))),
         ("mazeMarbles[7]", arcade_art_set(f"maze-marble-{n}" for n in range(1, 8))),
     ]
+    horse_images = [arcade_art(f"horse-{i}", True, frame) for i, frame in enumerate(horse_frames())]
+    obstacles = [arcade_art(draw.__name__, True, draw()) for draw in (hurdle, hay, logs, water)]
+    arcade_plates.append(("horseStar", arcade_art("star", True, star())))
     rows = []
     for index, w in enumerate(m["words"]):
         tiles = ",".join(map(str, w["tiles"]))
         rows.append(f'{{{w["id"]}, {index}, {word_clips[index]}, {len(w["tiles"])}, {{{tiles}}}, {json.dumps(w["word"])}}}')
     cpp = '#include "content.h"\nnamespace kt {\n'
     for type_, name, values in (("Clip", "clips[]", clips), ("Word", "words[]", rows),
+                                ("ArcadeArt", "horseArt[]", horse_images),
+                                ("ArcadeArt", "horseObstacles[]", obstacles),
                                 ("Image", "pictures[]", pics), ("Image", "letters[][3]", glyphs),
                                 ("Image", "gameLetters[][3]", game_glyphs),
+                                ("Image", "pickerPreviews[]", previews),
                                 ("Image", "labels[]", labels), ("Image", "icons[]", icons)):
         cpp += f"const {type_} {name} = {{\n" + ",\n".join(values) + "\n};\n"
     cpp += "const uint8_t tileSounds[] = {" + ",".join(map(str, m["tile_sounds"])) + "};\n"
@@ -408,6 +504,8 @@ def build(out, review_wavs=False):
         cpp += f"const size_t {name} = {value};\n"
     cpp += f"const uint16_t chimeClip = {chime};\n"
     cpp += f"const uint16_t beepClip = {beep};\n"
+    springen = next(i for i, word in enumerate(m["words"]) if word["word"] == "springen")
+    cpp += f"const uint16_t horseAnnouncementClip = {word_clips[springen]};\n"
     cpp += "const uint16_t echoClips[4] = {" + ", ".join(map(str, echo_notes)) + "};\n"
     for symbol, index in game_clips.items():
         cpp += f"const uint16_t {symbol} = {index};\n"
@@ -420,10 +518,9 @@ def build(out, review_wavs=False):
     for symbol, index in music_symbols:
         music_cpp += f"const uint16_t {symbol} = {index};\n"
     music_cpp += "}\n"
-    # Music lives in its own partition above the bootloader's 16 MiB window, so
-    # it does not compete with the app image. Keep it inside that partition.
-    if len(music_blob) > 1024 * 1024:
-        raise ValueError("music exceeds the 1 MiB music partition")
+    # Arcade loops and announcements share a partition above the 16 MiB boot window.
+    if len(music_blob) > 2 * 1024 * 1024:
+        raise ValueError("arcade audio exceeds the 2 MiB music partition")
     # The second-stage bootloader reads flash with 24-bit addresses, so the image
     # must end below 0x1000000. Leave 512 KiB for code and metadata here and let
     # tools/check_image.py enforce the exact limit after linking.
@@ -443,7 +540,7 @@ def build(out, review_wavs=False):
                   letter_words=[w["word"] for w in m["words"]
                                 if w.get("voice", m.get("word_voice", "clip")) == "letters"],
                   pronunciations=dict(entries=len(m["words"]), language="nl", model="eleven_v4"),
-                   pictures=len(pics), game_effects=len(effects),
+                   pictures=len(pics), game_effects=len(game_clips) - len(announcements),
                    arcade_music_seconds=music_seconds)
     write_if_changed(out / "report.json", (json.dumps(report, indent=2) + "\n").encode())
     print(json.dumps(report, indent=2))

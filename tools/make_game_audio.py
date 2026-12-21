@@ -27,6 +27,14 @@ EFFECTS = {
              "One isolated short cartoon game cue, no harsh buzzer.", .5),
     "shot": ("A single quick basketball swoosh leaving the player's hands, with a soft rubber flick. "
              "Dry isolated cartoon game sound, immediate onset.", .5),
+    "hoops_bonk": ("One basketball hitting a backboard hard: a playful, hollow cartoon bonk "
+                   "with a crisp rubber smack and a short low resonance. Immediate impact, "
+                   "quick decay, dry and isolated. No second bounce, voices, crowd or music.", .5),
+    "airball": ("An American basketball crowd in the bleachers chanting the classic taunt "
+                "'AIR-ball! AIR-ball!' in unison. Start with the voices right away. "
+                "Two clear repetitions, stressing AIR high and drawing BALL out lower, "
+                "with a steady rhythm. Close enough to understand every word. "
+                "No announcer, music, whistles, clapping or ball sounds.", 1.8),
     "flap": ("A tiny bird's single quick wing flap, soft flutter and a bright airy tick. "
              "Dry isolated cartoon game sound, immediate onset, no chirping.", .5),
     "score": ("A single short bright glassy plink, like collecting one point in a cozy arcade game. "
@@ -69,13 +77,24 @@ MUSIC = {
         "warm syncopated synth bass and punchy but soft electronic drums. Easy-to-follow "
         "four-bar melody, around 124 BPM, kinetic and playful. Start immediately at full groove, "
         "steady level, no dramatic build, final hit, vocals or engine sounds.", 12000),
-    "penalty_loop": (
-        "Original instrumental background loop for a playful football penalty shootout. "
-        "Bouncy stadium funk with a compact syncopated bassline, muted electric guitar chops, "
-        "short warm brass replies and a light handclap backbeat. A steady 108 BPM groove "
-        "that feels focused while aiming and upbeat after a goal. Keep the arrangement sparse "
-        "so kick and goal effects stand out. Start in the groove, no build or ending, "
-        "no crowd noise, whistles, vocals or chants.", 12000),
+    "horse_loop": (
+        "Original instrumental loop for a children's alpine horse jumping game. Lilting 6/8 "
+        "at 96 dotted-quarter beats per minute, a light rolling canter. Warm acoustic guitar "
+        "and plucked upright bass keep the stride, soft brushed percussion underneath. A sweet "
+        "fiddle leaps up a fifth, floats for a beat and skips back down, answered by a mellow "
+        "wooden flute. Sunny mountain meadow folk dance, playful and unhurried. Repeat an "
+        "eight-bar phrase twice, start on the downbeat, steady dynamics, no intro, ending, "
+        "fade, voices, hoof sounds or animal noises.", 20000),
+}
+
+
+ANNOUNCEMENTS = {
+    "break_announcement": "Tijd voor een spelletje!",
+    "announce_maze": "Knikkers!",
+    "announce_echo": "Echo!",
+    "announce_hoops": "Hoops!",
+    "announce_flappy": "Flappy Bird!",
+    "announce_grand_prix": "Grand Prix!",
 }
 
 
@@ -84,19 +103,19 @@ def generate(key, name):
         endpoint = "music"
         prompt, duration = MUSIC[name]
         body = dict(prompt=prompt, music_length_ms=duration, model_id="music_v1", force_instrumental=True)
+    elif name in ANNOUNCEMENTS:
+        endpoint = "text-to-speech/SXBL9NbvTrjsJQYay2kT"  # Melanie
+        body = dict(text=f"[excited] {ANNOUNCEMENTS[name]}", model_id="eleven_v3",
+                    language_code="nl", voice_settings=dict(stability=.5))
     elif name == "race_announce":
         endpoint = "text-to-speech/JBFqnCBsd6RMkjVDRZzb"  # George
         body = dict(text="Final lap!", model_id="eleven_multilingual_v2",
                     voice_settings=dict(stability=.42, similarity_boost=.75, speed=1.06))
-    elif name == "penalty_goal":
-        endpoint = "text-to-speech/JBFqnCBsd6RMkjVDRZzb"  # George
-        body = dict(text="[shouts excitedly] Gooooaaal!", model_id="eleven_v3",
-                    voice_settings=dict(stability=.5, similarity_boost=.75))
     else:
         endpoint = "sound-generation"
         prompt, duration = EFFECTS[name]
         body = dict(text=prompt, duration_seconds=duration, prompt_influence=.4)
-        if name == "race_lap":
+        if name in ("hoops_bonk", "airball", "race_lap"):
             body["model_id"] = "eleven_text_to_sound_v3"
     request = Request(f"https://api.elevenlabs.io/v1/{endpoint}?output_format=mp3_44100_128",
                       data=json.dumps(body).encode(),
@@ -125,10 +144,10 @@ def convert(audio, name):
         filters += ",silenceremove=start_periods=1:start_threshold=-42dB:start_silence=0.005"
     if name == "race_lap":
         filters += ",lowpass=f=5500,afade=t=in:d=0.035,afade=t=out:st=0.96:d=0.29"
-    elif name == "race_announce":
+    elif name in ANNOUNCEMENTS or name == "race_announce":
         filters += ",lowpass=f=5200"
-    duration = {"race_lap": "1.25", "race_announce": "1.35", "penalty_goal": "1.5"}.get(
-        name, "20" if music else "0.65")
+    duration = {"airball": "1.8", "race_lap": "1.25", "race_announce": "1.35"}.get(
+        name, "2.6" if name in ANNOUNCEMENTS else "20" if music else "0.65")
     output = subprocess.run(
         ["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", "pipe:0", "-af", filters,
          "-t", duration, "-ac", "1", "-ar", str(RATE),
@@ -196,10 +215,15 @@ def race_mix(name):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    names = [*EFFECTS, "race_announce", *RACE_MIXES, "penalty_goal", *MUSIC]
+    names = [*EFFECTS, "race_announce", *ANNOUNCEMENTS, *RACE_MIXES, *MUSIC]
     parser.add_argument("--only", choices=names, action="append")
+    parser.add_argument("--announcements", action="store_true", help="generate only the arcade intro voice clips")
     parser.add_argument("--force", action="store_true", help="regenerate existing clips")
     args = parser.parse_args()
+    if args.announcements:
+        if args.only:
+            parser.error("--announcements and --only are mutually exclusive")
+        args.only = ANNOUNCEMENTS
     targets = {name: DEST / (name + (".ulaw" if name in MUSIC else ".pcm"))
                for name in names if not args.only or name in args.only}
     pending = [(name, path) for name, path in targets.items()

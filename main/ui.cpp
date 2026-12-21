@@ -334,9 +334,9 @@ void Ui::drawTiming(const SessionTiming &timing) {
     g_.textCentered(233,timingBackY,"TERUG",ink,2,true);
 }
 void Ui::draw(const Model &m,const Settings &s,int64_t now,int batteryPercent,
-              PowerState power,std::optional<ArcadeGame>) {
+              PowerState power,std::optional<ArcadeGame> pickerPressed) {
     if(m.screen==Screen::ArcadePicker) {
-        Arcade::drawPicker(g_);
+        Arcade::drawPicker(g_,pickerPressed);
         return;
     }
     if(m.screen==Screen::Timing) {

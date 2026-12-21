@@ -308,7 +308,8 @@ int main(int argc,char **argv) {
     assert(mulaw(0xff)==0&&mulaw(0x7f)==0&&mulaw(0x80)==32124&&mulaw(0)==-32124);
     for(size_t c=0;c<clipCount;++c) {
         const auto &clip=clips[c];
-        assert(clip.offset+clip.bytes<=blob.size());
+        const auto &storage=clip.inMusicPartition?musicBlob:blob;
+        assert(clip.offset+clip.bytes<=storage.size());
         const size_t count=outputSamples(clip);
         assert(count>0);
         // Compare against independently calculated linear interpolation across blocks.
@@ -317,10 +318,11 @@ int main(int argc,char **argv) {
             const size_t n=clip.bytes/(clip.encoding==Encoding::Pcm16?2:1);
             const size_t at=std::min<size_t>(size_t(position),n-1);
             const double frac=position-std::floor(position);
-            const double expected=sourceSample(clip,assets,at)*(1-frac)+sourceSample(clip,assets,std::min(at+1,n-1))*frac;
-            assert(std::abs(decodeSample(clip,assets,j)-expected)<1.01);
+            const double expected=sourceSample(clip,storage.data(),at)*(1-frac)+
+                                  sourceSample(clip,storage.data(),std::min(at+1,n-1))*frac;
+            assert(std::abs(decodeSample(clip,storage.data(),j)-expected)<1.01);
         }
-        (void)decodeSample(clip,assets,count-1);
+        (void)decodeSample(clip,storage.data(),count-1);
     }
     assert(initImageCache());
     for(size_t i=0;i<wordCount;++i)assert(imagePixels(pictures[i]));
@@ -580,19 +582,23 @@ int main(int argc,char **argv) {
     ui.draw(nav,settings,3000);
     save(gfx,std::string(argv[2])+"/arcade-picker.ppm");
     ArcadeGame picked=ArcadeGame::Maze;
-    assert(Arcade::pick(233,117,picked)&&picked==ArcadeGame::Maze);
-    assert(Arcade::pick(233,177,picked)&&picked==ArcadeGame::Echo);
-    assert(Arcade::pick(233,237,picked)&&picked==ArcadeGame::Hoops);
-    assert(Arcade::pick(233,297,picked)&&picked==ArcadeGame::Flappy);
-    assert(Arcade::pick(233,357,picked)&&picked==ArcadeGame::GrandPrix&&usesTilt(picked));
-    assert(Arcade::pick(233,417,picked)&&picked==ArcadeGame::Penalty&&usesTilt(picked));
-    assert(!Arcade::pick(233,325,picked)); // gap between rows
-    assert(!Arcade::pick(233,390,picked));
-    assert(!Arcade::pick(90,417,picked));
+    constexpr ArcadeGame games[]={ArcadeGame::Maze,ArcadeGame::Echo,ArcadeGame::Hoops,
+                                 ArcadeGame::Flappy,ArcadeGame::GrandPrix,ArcadeGame::Horse};
     for (uint32_t i=0;i<6;++i) {
-        assert(Arcade::pick(233,117+60*i,picked));
-        assert(Arcade::randomGame(i)==picked&&Arcade::randomGame(i+6)==picked);
+        const int x=i%2?313:153, y=130+105*(i/2);
+        assert(Arcade::pick(x,y-12,picked)&&picked==games[i]);
+        assert(Arcade::pick(x,y+32,picked)&&picked==games[i]);
+        assert(!Arcade::pick(233,y,picked));
+        assert(!Arcade::pick(x,y+52,picked));
     }
+    Arcade rotation;
+    for(int cycle=0;cycle<2;++cycle) {
+        for(auto game:games) {
+            assert(rotation.nextBreakGame()==game);
+            rotation.start(ArcadeGame::Echo,42);
+        }
+    }
+    assert(usesTilt(ArcadeGame::GrandPrix)&&!usesTilt(ArcadeGame::Horse));
     nav.enterArcade();
     nav.tick(3000+defaultBreakMs,false);
     assert(nav.screen==Screen::Arcade&&nav.inArcade());
@@ -612,7 +618,38 @@ int main(int argc,char **argv) {
     assert(arcade.musicClip()==echoMusicClip);
     arcade.draw(gfx);
     save(gfx,std::string(argv[2])+"/echo-ready.ppm");
-    const auto rightUnlit=gfx.pixels()[233*wc::Gfx::W+390];
+    const int rightPadPixel=233*wc::Gfx::W+390;
+    const auto rightUnlit=gfx.pixels()[rightPadPixel];
+    arcade.presented();
+    arcade.pressEchoPad(390,233);
+    arcade.releaseEchoPad(390,233,false); // Both events can arrive before the display draws.
+    stepArcade(5);
+    assert(arcade.dirty());
+    arcade.draw(gfx);
+    const auto rightPressed=gfx.pixels()[rightPadPixel];
+    assert(rightPressed!=rightUnlit);
+    save(gfx,std::string(argv[2])+"/echo-pressed.ppm");
+    arcade.presented();
+    stepArcade(2);
+    assert(!arcade.dirty());
+    stepArcade(2);
+    assert(arcade.dirty());
+    arcade.draw(gfx);
+    assert(gfx.pixels()[rightPadPixel]==rightUnlit);
+
+    arcade.pressEchoPad(390,233);
+    arcade.draw(gfx);
+    arcade.presented();
+    stepArcade(16);
+    assert(!arcade.dirty());
+    arcade.draw(gfx);
+    assert(gfx.pixels()[rightPadPixel]==rightPressed);
+    arcade.releaseEchoPad(390,233,false);
+    stepArcade(1);
+    assert(arcade.dirty());
+    arcade.draw(gfx);
+    assert(gfx.pixels()[rightPadPixel]==rightUnlit);
+
     arcade.tap(233,233);
     assert(arcade.roundInProgress());
     assert(arcade.musicClip()==NoClip);
@@ -625,23 +662,28 @@ int main(int argc,char **argv) {
     stepArcade(4);
     assert(arcade.takeSound()==echoClips[1]);
     arcade.draw(gfx);
-    assert(rightUnlit!=gfx.pixels()[233*wc::Gfx::W+390]);
-    // Lighting a pad must leave the hub ring and round number unchanged.
+    assert(rightPressed==gfx.pixels()[rightPadPixel]);
+    // Pressing a pad during the demonstration must leave the hub unchanged.
     for(int row=0;row<HubRows;++row) {
         const auto offset=row*wc::Gfx::W+156;
         assert(std::equal(hubBeforeNote.data()+offset,hubBeforeNote.data()+offset+154,hubRows+offset));
     }
     save(gfx,std::string(argv[2])+"/echo.ppm");
-    stepArcade(36);
+    stepArcade(24);
+    arcade.draw(gfx);
+    assert(gfx.pixels()[rightPadPixel]==rightUnlit);
+    stepArcade(12);
     assert(arcade.musicClip()==NoClip);
     arcade.tap(340,126); // diagonal divider does not play a note
     assert(arcade.takeSound()==NoClip);
     arcade.draw(gfx);
     const auto leftUnlit=pixels[233*wc::Gfx::W+73];
-    arcade.tap(390,233);
+    arcade.pressEchoPad(390,233);
+    arcade.releaseEchoPad(390,233,true);
     assert(arcade.takeSound()==echoClips[1]); // correct answer, next round starts
     arcade.draw(gfx);
     assert(pixels[233*wc::Gfx::W+73]==leftUnlit); // no all-pad flash on success
+    arcade.presented();
     assert(arcade.roundInProgress());
     stepArcade(33);
     assert(!arcade.roundInProgress()); // overtime ends before the next sequence
@@ -680,7 +722,12 @@ int main(int argc,char **argv) {
     stepArcade(28); // The player has crossed into the center of the timing window.
     arcade.draw(gfx);
     save(gfx,std::string(argv[2])+"/hoops.ppm");
+    const std::vector<wc::Color> fullCourt(gfx.pixels(),gfx.pixels()+wc::Gfx::W*wc::Gfx::H);
     arcade.presented();
+    // Hoops restores the court from its 2x plate with an odd top clip.
+    gfx.fillRect(92,43,282,396,wc::colors::magenta);
+    arcade.draw(gfx);
+    assert(std::equal(fullCourt.begin(),fullCourt.end(),gfx.pixels()));
     auto hoopsFrame=[&](int frames,const char *name) {
         for(int i=0;i<frames;++i) {
             stepArcade(1);
@@ -692,6 +739,16 @@ int main(int argc,char **argv) {
     arcade.press(1000);
     stepArcade(26); // Holding freezes the player and doesn't shoot by itself.
     assert(arcade.takeSound()==NoClip);
+    // The dotted guide above the player should only move a few pixels across a power threshold.
+    for(int holdMs:{440,520,781}) {
+        constexpr int GuidePixels=300*wc::Gfx::W;
+        arcade.draw(gfx,1000+holdMs-1);
+        const std::vector<wc::Color> before(gfx.pixels(),gfx.pixels()+GuidePixels);
+        arcade.draw(gfx,1000+holdMs);
+        int changed=0;
+        for(int i=0;i<GuidePixels;++i)changed+=before[i]!=gfx.pixels()[i];
+        assert(changed<72);
+    }
     arcade.draw(gfx,1650);
     save(gfx,std::string(argv[2])+"/hoops-charge.ppm");
     arcade.presented();
@@ -704,13 +761,36 @@ int main(int argc,char **argv) {
     arcade.release(3650);
     hoopsFrame(48,"hoops-missed");
     assert(arcade.takeSound()==arcadeMissClip);
-    for(int holdMs:{519,520,780,781,2500}) {
+    for(int holdMs:{0,439,440,519,520,780,781,2500}) {
         arcade.start(ArcadeGame::Hoops,42);
         stepArcade(28);
         arcade.press(1000);
         arcade.release(1000+holdMs);
+        assert(arcade.takeSound()==hoopsShotClip);
+        stepArcade(20);
+        assert(arcade.takeSound()==NoClip); // The result cue waits for impact.
+        stepArcade(5);
+        auto expected=arcadeMissClip;
+        if(holdMs==520||holdMs==780)expected=arcadeSuccessClip;
+        if(holdMs>780)expected=hoopsBonkClip;
+        assert(arcade.takeSound()==expected);
+    }
+    arcade.start(ArcadeGame::Hoops,42);
+    int attempt=0;
+    for(int holdMs:{0,439,440,439,0,439,439}) {
+        stepArcade(28);
+        arcade.press(1000);
+        arcade.release(1000+holdMs);
+        assert(arcade.takeSound()==hoopsShotClip);
         stepArcade(25);
-        assert(arcade.takeSound()==((holdMs==520||holdMs==780)?arcadeSuccessClip:arcadeMissClip));
+        ++attempt;
+        // The rim miss at 440 ms doesn't count toward the chant.
+        const bool chant=attempt==4||attempt==7;
+        assert(arcade.takeSound()==(chant?hoopsAirballClip:arcadeMissClip));
+        stepArcade(40);
+        assert(arcade.roundInProgress()==chant);
+        if(chant)stepArcade(42);
+        assert(!arcade.roundInProgress());
     }
     // Each start draws a shooter from the three-man squad.
     int shooters=0;
@@ -739,53 +819,117 @@ int main(int argc,char **argv) {
         arcade.presented();
     }
 
-    arcade.start(ArcadeGame::Penalty,42);
+    // Slow panel refreshes must preserve the same takeoff and clearance times.
+    for(int ms : {25,100}) {
+        Arcade ride;
+        ride.start(ArcadeGame::Horse,3);
+        assert(ride.horseWeather()==HorseWeather::Rain);
+        for(int elapsed=0;elapsed<1100;elapsed+=ms)ride.step(ms*.001f);
+        ride.tap(233,233);
+        ride.takeSound();
+        for(int elapsed=0;elapsed<600;elapsed+=ms)ride.step(ms*.001f);
+        assert(ride.horseClears()==1 && ride.horseStars()==1);
+    }
+    arcade.start(ArcadeGame::Horse,42);
+    const int firstWeather=int(arcade.horseWeather());
+    int coats=0;
+    for(int i=0;i<3;++i) {
+        coats|=1<<arcade.horseCoat();
+        const int scene=(firstWeather+i)%3;
+        assert(arcade.horseWeather()==HorseWeather(scene)&&arcade.roundInProgress());
+        assert(arcade.musicClip()==horseMusicClip);
+        stepArcade(26);
+        arcade.draw(gfx);
+        save(gfx,std::string(argv[2])+"/horse-weather-"+std::to_string(scene)+".ppm");
+        stepArcade(65);
+        assert(!arcade.roundInProgress());
+        assert(arcade.musicClip()==NoClip);
+        if(i<2)arcade.tap(233,170);
+    }
+    assert((coats&(coats-1))!=0); // Retries can draw a different horse.
+    arcade.start(ArcadeGame::Horse,42);
+    assert(int(arcade.horseWeather())==firstWeather);
+    assert(arcade.roundInProgress()&&jumpsOnPress(ArcadeGame::Horse));
+    // At 224 px/s the fore pair lands at 40 px, then the hind pair at 120 px.
+    stepArcade(7);
+    assert(arcade.takeSound()==NoClip);
+    stepArcade(1);
+    assert(arcade.takeSound()==hoofClip);
+    stepArcade(13);
+    assert(arcade.takeSound()==NoClip);
+    stepArcade(5);
+    assert(arcade.takeSound()==hoofClip);
+    arcade.draw(gfx);
+    save(gfx,std::string(argv[2])+"/horse.ppm");
+    stepArcade(31);
+    assert(arcade.takeSound()==arcadeMissClip);
+    arcade.tap(150,160); // Ignore accidental retry during the collision.
+    stepArcade(26);
     assert(!arcade.roundInProgress());
-    assert(arcade.musicClip()==penaltyMusicClip);
-    arcade.step(0.025f,0,1,0);
-    arcade.tap(233,350); // Almost no power: the ball falls short.
-    assert(arcade.takeSound()==hoopsShotClip);
-    arcade.tap(233,350); // A second tap in flight cannot kick again.
-    assert(arcade.takeSound()==NoClip);
-    stepArcade(28);
-    assert(arcade.musicClip()==penaltyMusicClip&&arcade.takeSound()==arcadeMissClip);
-    stepArcade(56); // The next ball is automatically ready.
-    for(int i=0;i<24;++i)arcade.step(0.025f,0.5f,1,0);
-    arcade.tap(233,350); // Right tilt aims into the keeper's reach.
-    assert(arcade.takeSound()==hoopsShotClip);
-    stepArcade(22);
-    assert(arcade.takeSound()==arcadeMissClip);
-
-    arcade.start(ArcadeGame::Penalty,42);
-    arcade.step(0.025f,0,1,0);
-    for(int i=0;i<20;++i)arcade.step(0.025f,0.5f,1,1);
-    arcade.draw(gfx);
-    save(gfx,std::string(argv[2])+"/penalty-save-high.ppm");
-    arcade.tap(233,350); // High shot, but straight at the keeper: he jumps.
-    assert(arcade.takeSound()==hoopsShotClip);
-    stepArcade(22);
-    assert(arcade.takeSound()==arcadeMissClip);
-
-    arcade.start(ArcadeGame::Penalty,42);
-    arcade.step(0.025f,0.6f,0,1); // Don't calibrate while flat.
-    arcade.step(0.025f,0.2f,1,0);
-    for(int i=0;i<34;++i)arcade.step(0.025f,-0.8f,1,0.5f);
-    arcade.draw(gfx);
-    save(gfx,std::string(argv[2])+"/penalty.ppm");
-    arcade.presented();
-    arcade.tap(233,350); // Left and up, with enough power to get past the keeper.
+    arcade.tap(233,233);
     assert(arcade.roundInProgress());
-    assert(arcade.takeSound()==hoopsShotClip);
-    stepArcade(16);
-    assert(arcade.takeSound()==penaltyGoalClip);
+    // Replay a retry for seed 42. Each delay starts at the last clear.
+    constexpr int approaches[]={43,42,45,44,44,38,40,34,33,37};
+    for(int fence=0;fence<10;++fence) {
+        stepArcade(approaches[fence]-(fence==1?4:0)); // Clear the bale slightly early.
+        assert(arcade.takeSound()==hoofClip);
+        arcade.tap(100,300);
+        assert(arcade.takeSound()==hoofClip);
+        stepArcade(8);
+        arcade.tap(200,100);
+        assert(arcade.takeSound()==NoClip);
+        if(!fence) {
+            stepArcade(9);
+            arcade.draw(gfx);
+            save(gfx,std::string(argv[2])+"/horse-jump.ppm");
+        }
+        uint16_t cue=NoClip;
+        for(int i=0;i<44&&cue==NoClip;++i) {
+            stepArcade(1);
+            cue=arcade.takeSound();
+        }
+        assert(cue==(fence==1?arcadeScoreClip:chimeClip));
+        assert(arcade.horseStars()==(fence==0?1:fence));
+        if(!fence) {
+            arcade.draw(gfx);
+            save(gfx,std::string(argv[2])+"/horse-perfect.ppm");
+        }
+    }
+    stepArcade(26);
+    assert(arcade.horseClears()==10&&arcade.roundInProgress()&&arcade.musicClip()!=NoClip);
+
+    arcade.start(ArcadeGame::Horse,42);
+    assert(arcade.roundInProgress());
+    const auto weather=arcade.horseWeather();
+    // Seed 42: play through the acceleration ramp and six full-speed jumps.
+    constexpr int endless[]={43,55,40,43,42,43,36,38,33,32,36,30,
+                             27,29,32,28,26,28,25,20,18,17,22,21,
+                             18,21,17,15,17,16,14,16,14,17,15,17};
+    int i=0;
+    for(int delay:endless) {
+        stepArcade(delay);
+        if(i<4) {
+            arcade.draw(gfx);
+            save(gfx,std::string(argv[2])+"/horse-obstacle-"+std::to_string(i)+".ppm");
+        }
+        arcade.tap(233,233);
+        assert(arcade.takeSound()==hoofClip);
+        for(int j=0;j<36 && arcade.horseClears()==i;++j)stepArcade(1);
+        assert(arcade.horseClears()==i+1 && arcade.horseStars()==i+1);
+        assert(arcade.roundInProgress()&&arcade.takeSound()==chimeClip);
+        ++i;
+    }
+    stepArcade(100);
+    assert(!arcade.roundInProgress()&&arcade.takeSound()==arcadeMissClip);
     arcade.draw(gfx);
-    save(gfx,std::string(argv[2])+"/penalty-goal.ppm");
-    stepArcade(23);
-    assert(arcade.takeSound()==NoClip);
-    arcade.tap(233,350); // Advance from the result.
-    assert(arcade.takeSound()==NoClip&&!arcade.roundInProgress());
-    arcade.tap(233,350);
-    assert(arcade.takeSound()==hoopsShotClip);
+    save(gfx,std::string(argv[2])+"/horse-endless.ppm");
+    arcade.tap(233,170);
+    assert(arcade.roundInProgress()&&!arcade.horseClears()&&!arcade.horseStars());
+    assert(int(arcade.horseWeather())==(int(weather)+1)%3);
+    stepArcade(43);
+    arcade.tap(233,233);
+    stepArcade(26);
+    assert(arcade.horseStars()==1); // Retry resets the pace as well as the score.
 
     arcade.start(ArcadeGame::Flappy,42);
     assert(arcade.musicClip()==NoClip&&!arcade.roundInProgress());
@@ -793,31 +937,45 @@ int main(int argc,char **argv) {
     save(gfx,std::string(argv[2])+"/flappy.ppm");
     const int formerReturn=420*wc::Gfx::W+wc::Gfx::CX;
     const auto ground=gfx.pixels()[formerReturn];
-    assert(ground==wc::rgb(222,212,141)); // The former footer is part of the scene.
+    assert(ground==wc::rgb(152,126,97)); // The former footer is part of the scene.
     assert(arcade.flightTheme()==FlightTheme::Day);
     arcade.presented();
     arcade.tap(150,240);
     assert(arcade.musicClip()==flappyMusicClip&&arcade.takeSound()==birdFlapClip);
-    bool clearedGate=false;
-    for(int flap=0;flap<6;++flap) {
-        stepArcade(27);
-        clearedGate|=arcade.takeSound()==arcadeScoreClip;
+    constexpr int wingTipX=110;
+    constexpr auto wingEdge=wc::rgb(195,103,43);
+    arcade.draw(gfx);
+    assert(gfx.pixels()[239*wc::Gfx::W+wingTipX]==wingEdge); // The flap starts with the wing extended below the tail.
+    stepArcade(4);
+    arcade.draw(gfx);
+    assert(gfx.pixels()[199*wc::Gfx::W+wingTipX]==wingEdge); // The wing swings back above the tail.
+    stepArcade(4);
+    arcade.draw(gfx);
+    assert(gfx.pixels()[190*wc::Gfx::W+wingTipX]!=wingEdge); // The wing settles into a glide.
+    for(int flap=0;flap<2;++flap) {
+        stepArcade(flap==0?19:27);
         arcade.tap(150,240);
+        assert(arcade.takeSound()==birdFlapClip);
     }
-    assert(clearedGate);
+    stepArcade(18); // The first pipe's trailing rim is still ahead of the bird's center.
+    assert(arcade.takeSound()==NoClip);
+    stepArcade(1); // The rim crosses the center while still overlapping the bird.
+    assert(arcade.takeSound()==arcadeScoreClip);
+    stepArcade(8);
+    assert(arcade.takeSound()==NoClip); // Fully clearing the pipe doesn't score again.
     arcade.draw(gfx);
     assert(gfx.pixels()[formerReturn]==ground); // Flight preserves the static ground.
 
-    // Each start picks one of three skies; the seed makes the preview repeatable.
-    arcade.start(ArcadeGame::Flappy,2);
+    // New games rotate the sky even when the course seed repeats.
+    arcade.start(ArcadeGame::Flappy,42);
     assert(arcade.flightTheme()==FlightTheme::Sunset);
     arcade.draw(gfx);
-    assert(gfx.pixels()[formerReturn]==wc::rgb(96,56,74));
+    assert(gfx.pixels()[formerReturn]==wc::rgb(130,79,80));
     save(gfx,std::string(argv[2])+"/flappy-sunset.ppm");
-    arcade.start(ArcadeGame::Flappy,1);
+    arcade.start(ArcadeGame::Flappy,42);
     assert(arcade.flightTheme()==FlightTheme::Night);
     arcade.draw(gfx);
-    assert(gfx.pixels()[formerReturn]==wc::rgb(28,42,50));
+    assert(gfx.pixels()[formerReturn]==wc::rgb(50,76,93));
     save(gfx,std::string(argv[2])+"/flappy-night.ppm");
     int skies=0;
     for(uint32_t seed=1;seed<=12;++seed) {
@@ -853,9 +1011,51 @@ int main(int argc,char **argv) {
     stepArcade(10);
     assert(!arcade.dirty());
     arcade.tap(150,240);
-    assert(arcade.flightTheme()==FlightTheme::Night); // A retry rolls a new sky.
+    assert(arcade.flightTheme()==FlightTheme::Sunset); // A retry advances the sky.
     arcade.draw(gfx);
-    assert(gfx.pixels()[formerReturn]==wc::rgb(28,42,50)); // Retrying paints the new scene.
+    assert(gfx.pixels()[formerReturn]==wc::rgb(130,79,80)); // Retrying paints the new scene.
+
+    arcade.start(ArcadeGame::Flappy,42);
+    arcade.tap(150,240);
+    arcade.takeSound();
+    bool collectedSeed=false;
+    for(int frame=0;frame<160 && !collectedSeed;++frame) {
+        if(frame>=24 && (frame-24)%28==0)arcade.tap(150,240);
+        stepArcade(1);
+        const auto sound=arcade.takeSound();
+        assert(sound!=birdCrashClip);
+        collectedSeed=sound==birdTurboClip;
+    }
+    assert(collectedSeed);
+    const auto turboPips=[&] {
+        arcade.draw(gfx);
+        int lit=0;
+        for(int i=0;i<5;++i)
+            lit+=gfx.pixels()[131*wc::Gfx::W+wc::Gfx::CX-34+i*14]==wc::rgb(117,250,231);
+        return lit;
+    };
+    int remainingPipes=turboPips();
+    assert(remainingPipes==5);
+    for(int frame=0;frame<80 && remainingPipes>0;++frame) {
+        arcade.tap(150,240); // Taps do not interrupt autopilot or its launch cue.
+        assert(arcade.takeSound()==NoClip);
+        arcade.step(.05f);
+        assert(arcade.musicClip()==flappyMusicClip);
+        const int next=turboPips();
+        assert(next==remainingPipes || next==remainingPipes-1);
+        assert(arcade.takeSound()==(next==0?arcadeScoreClip:NoClip));
+        remainingPipes=next;
+    }
+    assert(remainingPipes==0);
+    // Two manual passes plus all five turbo passes make a 7 on the scoreboard.
+    constexpr int digitLeft=wc::Gfx::CX-9;
+    constexpr char seven[]="111001001001001";
+    for(int i=0;i<15;++i) {
+        const auto pixel=gfx.pixels()[(67+i/3*6)*wc::Gfx::W+digitLeft+i%3*6];
+        assert((pixel==kt::seaside::cream)==(seven[i]=='1'));
+    }
+    arcade.tap(150,240);
+    assert(arcade.takeSound()==birdFlapClip);
 
     arcade.start(ArcadeGame::GrandPrix,42);
     arcade.draw(gfx);
@@ -983,8 +1183,8 @@ int main(int argc,char **argv) {
     // At rest the pixels are stable; tilting down moves the marble on this board.
     arcade.start(ArcadeGame::Maze,42);
     assert(arcade.musicClip()==mazeMusicClip);
-    for (auto id : {mazeMusicClip,echoMusicClip,hoopsMusicClip,flappyMusicClip,raceMusicClip,
-                    penaltyMusicClip}) {
+    assert(musicClipCount==6);
+    for (auto id : {mazeMusicClip,echoMusicClip,hoopsMusicClip,flappyMusicClip,raceMusicClip,horseMusicClip}) {
         assert(id<musicClipCount && musicClips[id].rate==OutputRate/2);
         assert(outputSamples(musicClips[id])>10*OutputRate);
         assert(musicClips[id].offset+musicClips[id].bytes<=musicBlob.size());

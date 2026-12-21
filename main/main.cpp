@@ -36,11 +36,18 @@ constexpr int64_t PracticeIdleMs=30000;
 constexpr int64_t DimAfterMs=110000,SleepAfterMs=120000;
 constexpr int64_t BatteryRefreshMs=10000;
 constexpr int64_t PowerRefreshMs=250;
+constexpr int64_t PickerPressMs=80;
+constexpr int64_t PickerReleaseMs=90;
 constexpr int64_t BreakIntroMs=3000;
 constexpr int64_t BreakFadeMs=300;
 enum class EventType { Tap, Press, Release, Back, Menu, Cycle, Sleep };
 struct Event { EventType type; int x=0,y=0; int64_t beganAt=0,endedAt=0; };
-enum class TouchMode { Tap, Press, Hold };
+enum class TouchMode { Tap, Press, Hold, EchoPad, Picker };
+struct PickerFeedback {
+    std::optional<ArcadeGame> pressed;
+    bool released=false, launch=false;
+    int64_t pressedUntil=0, launchAt=0;
+};
 QueueHandle_t events;
 std::atomic<bool> inputPaused{false}, inputIdle{false};
 std::atomic<TouchMode> touchMode{TouchMode::Tap};
@@ -61,14 +68,17 @@ void inputTask(void *) {
         }
         if(inputIdle.exchange(false))previousButtons=buttons_read();
         const int64_t now=nowMs();
-        if(touch_irq_pending()||down) {
+        const auto mode=touchMode.load();
+        const bool pickerContact=(down?contactMode:mode)==TouchMode::Picker;
+        // The picker follows touch reports, not empty reads between interrupts.
+        if(touch_irq_pending()||(down&&!pickerContact)) {
             touch_point_t point{};
             if(touch_read(&point)==ESP_OK) {
                 if(point.down) {
                     x=point.x;y=point.y;
                     if(!down) {
                         startX=x;startY=y;touchAt=now;
-                        contactMode=touchMode.load();
+                        contactMode=mode;
                         // Cards sink under the finger; the tap itself still lands on release.
                         send({EventType::Press,x,y,touchAt});
                     }
@@ -78,6 +88,11 @@ void inputTask(void *) {
                     const bool stayedNearStart=std::abs(dx)<28&&std::abs(dy)<28;
                     if(swipe&&dx>0)send({EventType::Back,x,y,touchAt});
                     else if(contactMode==TouchMode::Hold)send({EventType::Release,x,y,touchAt,now});
+                    else if(contactMode==TouchMode::EchoPad) {
+                        send({stayedNearStart?EventType::Tap:EventType::Release,startX,startY,touchAt,now});
+                    } else if(contactMode==TouchMode::Picker) {
+                        send({stayedNearStart?EventType::Tap:EventType::Release,x,y,touchAt,now});
+                    }
                     else if(swipe)send({EventType::Menu,x,y,touchAt});
                     else if(stayedNearStart&&now-touchAt<1500)
                         send({EventType::Tap,x,y,touchAt});
@@ -98,7 +113,7 @@ void inputTask(void *) {
             previousButtons^=BTN_BOOT;
             if(buttons&BTN_BOOT)send({EventType::Sleep});
         }
-        vTaskDelay(pdMS_TO_TICKS(down?8:12));
+        vTaskDelay(pdMS_TO_TICKS(pickerContact?4:down?8:12));
     }
 }
 void loadSettings(Settings &s,SessionTiming &timing) {
@@ -184,7 +199,8 @@ bool contentValid() {
     if(size_t(contentEnd-contentStart)!=assetBytes||wordCount<2||soundCount<ListenChoiceCount)return false;
     for(size_t i=0;i<clipCount;++i) {
         const auto &c=clips[i];
-        if(!c.bytes||!c.rate||c.offset>assetBytes||c.bytes>assetBytes-c.offset)return false;
+        const auto size=c.inMusicPartition?musicBytes:assetBytes;
+        if(!c.bytes||!c.rate||c.offset>size||c.bytes>size-c.offset)return false;
     }
     auto validImage=[](const Image &im) {
         const size_t n=size_t(im.w)*im.h*(im.mask?1:3);
@@ -290,6 +306,7 @@ void appTask(void *) {
     static Maze maze(loadMazeBest());
     Arcade arcade;
     ArcadeGame game=ArcadeGame::Maze;
+    PickerFeedback picker;
     events=xQueueCreate(12,sizeof(Event));
     if(!events||xTaskCreatePinnedToCore(inputTask,"touch",4096,nullptr,8,nullptr,0)!=pdPASS) {
         ESP_LOGE(Tag,"input task failed");vTaskDelete(nullptr);return;
@@ -303,13 +320,22 @@ void appTask(void *) {
     int tiltReadErrors=0;
     uint16_t arcadeMusic=NoClip;
     int introOpacity=-1;
+    bool firstGameFrame=false,announcingGame=false;
     bool dimmed=false;
+    const auto playAnnouncement=[&](uint16_t clip) {
+        if(model.muted||!speech::healthy())return false;
+        Plan announcement;
+        announcement.clip(clip);
+        speech::submit(announcement);
+        return true;
+    };
     const auto startGame=[&](int64_t now) {
         if(usesTilt(game)&&imu_sleep(false)!=ESP_OK) {
             ESP_LOGW(Tag,"game skipped: could not wake tilt sensor");
             model.leaveArcade(now);
             Plan plan;
             if(model.takePlan(plan))speech::submit(plan);
+            touchMode=model.screen==Screen::ArcadePicker?TouchMode::Picker:TouchMode::Tap;
             return;
         }
         model.beginBreak(now);
@@ -317,7 +343,10 @@ void appTask(void *) {
         if(game==ArcadeGame::Maze)maze.start(seed);
         arcade.start(game,seed);
         touchMode=game==ArcadeGame::Hoops?TouchMode::Hold:
-            game==ArcadeGame::Flappy?TouchMode::Press:TouchMode::Tap;
+            game==ArcadeGame::Echo?TouchMode::EchoPad:
+            jumpsOnPress(game)?TouchMode::Press:TouchMode::Tap;
+        firstGameFrame=true;
+        announcingGame=false;
         tiltReadErrors=0;
         screenChangedAt=activity=now;
         lastGameFrame=now-33;
@@ -351,13 +380,14 @@ void appTask(void *) {
                 }
                 activity=lastLoop=screenChangedAt=nowMs();
             } else if(now-screenChangedAt>=BreakIntroMs) {
-                game=Arcade::randomGame(esp_random());
+                game=arcade.nextBreakGame();
                 startGame(now);
             } else if(now-lastFrame>=33&&(introOpacity<255||model.dirty)) {
                 const int opacity=std::min<int64_t>(255,255*(now-screenChangedAt)/BreakFadeMs);
                 drawBreakIntro(gfx,opacity);
                 model.dirty=!display.present(gfx);
                 if(!model.dirty) {
+                    if(introOpacity<0)playAnnouncement(breakAnnouncementClip);
                     introOpacity=opacity;
                 }
                 lastFrame=now;
@@ -370,7 +400,6 @@ void appTask(void *) {
             const bool tilting=usesTilt(game);
             const auto remaining=model.breakRemaining(now);
             if(received)activity=now;
-            const bool flappy=game==ArcadeGame::Flappy;
             bool sleep=received&&event.type==EventType::Sleep;
             const bool leave=received&&(event.type==EventType::Back||event.type==EventType::Cycle);
             const bool expired=timed&&remaining==0;
@@ -378,21 +407,27 @@ void appTask(void *) {
             const bool breakDone=expired&&!(game==ArcadeGame::Maze?
                 maze.roundInProgress():arcade.roundInProgress());
             if(!breakDone&&!sleep&&!leave&&tiltReadErrors<8) {
-                if(received&&game!=ArcadeGame::Maze) {
+                announcingGame=announcingGame&&speech::busy();
+                const bool ready=!firstGameFrame&&!announcingGame;
+                if(received&&ready&&game!=ArcadeGame::Maze) {
                     if(game==ArcadeGame::Hoops) {
                         if(event.type==EventType::Press)arcade.press(event.beganAt);
                         else if(event.type==EventType::Release)arcade.release(event.endedAt);
-                    } else if(event.type==(flappy?EventType::Press:EventType::Tap) ||
+                    } else if(game==ArcadeGame::Echo) {
+                        if(event.type==EventType::Press)arcade.pressEchoPad(event.x,event.y);
+                        else if(event.type==EventType::Tap||event.type==EventType::Release)
+                            arcade.releaseEchoPad(event.x,event.y,event.type==EventType::Tap);
+                    } else if(event.type==(jumpsOnPress(game)?EventType::Press:EventType::Tap) ||
                         (event.type==EventType::Menu&&game==ArcadeGame::GrandPrix&&arcade.keepAwake()))
                         arcade.tap(event.x,event.y);
                 }
                 uint16_t clip=NoClip;
                 const bool frameDue=now-lastGameFrame>=33;
                 const auto previousBest=maze.best();
-                if(frameDue) {
+                if(frameDue&&ready) {
                     const float dt=float(now-lastGameFrame)/1000;
                     imu_sample_t sample{};
-                    if(tilting&&(game==ArcadeGame::Maze||game==ArcadeGame::Penalty||arcade.keepAwake())) {
+                    if(tilting&&(game==ArcadeGame::Maze||arcade.keepAwake())) {
                         const bool read=imu_read(&sample)==ESP_OK;
                         tiltReadErrors=read?0:tiltReadErrors+1;
                         // A watch left tilted on a table shouldn't stay on all night.
@@ -402,30 +437,39 @@ void appTask(void *) {
                     if(game==ArcadeGame::Maze) {
                         clip=maze.step(sample.ay,sample.ax,dt);
                     } else if(!tilting||tiltReadErrors==0) {
-                        arcade.step(dt,sample.ay,sample.ax,sample.az);
+                        arcade.step(dt,sample.ay,sample.ax);
                     }
-                    lastGameFrame=now;
                 }
-                if(game!=ArcadeGame::Maze)clip=arcade.takeSound();
+                if(frameDue)lastGameFrame=now;
+                if(ready&&game!=ArcadeGame::Maze)clip=arcade.takeSound();
                 const uint16_t music=model.muted?NoClip:arcade.musicClip();
-                if(music!=arcadeMusic||(clip!=NoClip&&!model.muted)) {
+                if(ready&&(music!=arcadeMusic||(clip!=NoClip&&!model.muted))) {
                     Plan effect;
                     if(!model.muted)effect.clip(clip);
                     speech::submit(effect,music);
                     arcadeMusic=music;
                 }
                 if(frameDue) {
+                    bool presented=false;
                     if(maze.best()!=previousBest)saveMazeBest(maze.best());
                     if(game==ArcadeGame::Maze) {
                         // The maze advances automatically. Don't show a fresh board in overtime.
                         if(!expired||maze.roundInProgress()) {
                             const auto seconds=timed?std::optional{int((remaining+999)/1000)}:std::nullopt;
                             maze.draw(gfx,seconds);
-                            display.present(gfx);
+                            presented=display.present(gfx);
                         }
                     } else if(arcade.dirty()&&(!expired||game!=ArcadeGame::Echo||arcade.roundInProgress())) {
                         arcade.draw(gfx,now);
-                        if(display.present(gfx))arcade.presented();
+                        presented=display.present(gfx);
+                        if(presented)arcade.presented();
+                    }
+                    if(firstGameFrame&&presented) {
+                        const uint16_t names[]={mazeAnnouncementClip,echoAnnouncementClip,hoopsAnnouncementClip,
+                                                flappyAnnouncementClip,grandPrixAnnouncementClip,horseAnnouncementClip};
+                        firstGameFrame=false;
+                        screenChangedAt=nowMs();
+                        announcingGame=playAnnouncement(names[static_cast<int>(game)]);
                     }
                 }
                 if(game!=ArcadeGame::Maze&&arcade.keepAwake())activity=now;
@@ -437,7 +481,6 @@ void appTask(void *) {
             if(breakDone||sleep||leave||tiltReadErrors>=8) {
                 if(tiltReadErrors>=8)ESP_LOGW(Tag,"game ended: tilt sensor stopped responding");
                 if(tilting&&imu_sleep(true)!=ESP_OK)ESP_LOGW(Tag,"could not put tilt sensor to sleep");
-                touchMode=TouchMode::Tap;
                 speech::submit(Plan{});
                 arcadeMusic=NoClip;
                 if(sleep) {
@@ -448,6 +491,7 @@ void appTask(void *) {
                 }
                 if(dimmed){display_dim(false);dimmed=false;}
                 activity=lastLoop=screenChangedAt=nowMs();
+                touchMode=model.screen==Screen::ArcadePicker?TouchMode::Picker:TouchMode::Tap;
             }
             continue;
         }
@@ -456,6 +500,7 @@ void appTask(void *) {
         if(settings.audioOk)model.addPracticeTime(std::min(now,activity+PracticeIdleMs)-lastLoop);
         lastLoop=now;
         bool sleep=false;
+        bool pickerChanged=false;
         if(received) {
             activity=now;
             // Screen changes and lifts end a press, so a held card can't stay sunk.
@@ -464,10 +509,26 @@ void appTask(void *) {
                event.type==EventType::Release)model.releaseTap(now);
             if(model.screen==Screen::ArcadePicker) {
                 if(event.type==EventType::Sleep)sleep=true;
-                else if(event.type==EventType::Back||event.type==EventType::Cycle)
+                else if(event.type==EventType::Back||event.type==EventType::Cycle) {
                     model.leaveArcade(now);
-                else if(event.type==EventType::Tap&&Arcade::pick(event.x,event.y,game))
-                    model.enterArcade();
+                    touchMode=TouchMode::Tap;
+                    screenChangedAt=now;
+                    picker={};
+                } else if(!picker.released&&!picker.launch) {
+                    if(event.type==EventType::Press&&!picker.pressed) {
+                        ArcadeGame hit;
+                        if(Arcade::pick(event.x,event.y,hit)) {
+                            picker.pressed=hit;
+                            pickerChanged=true;
+                        }
+                    } else if(picker.pressed&&(event.type==EventType::Tap||event.type==EventType::Release)) {
+                        ArcadeGame hit;
+                        picker.released=true;
+                        picker.launch=event.type==EventType::Tap&&
+                            Arcade::pick(event.x,event.y,hit)&&hit==*picker.pressed;
+                        if(picker.launch)game=hit;
+                    }
+                }
             }
             else if(model.screen==Screen::Timing&&(event.type==EventType::Back||
                     event.type==EventType::Cycle||event.type==EventType::Menu))model.menu();
@@ -480,7 +541,10 @@ void appTask(void *) {
             else if(event.type==EventType::Tap) {
                 const auto beforeTap=model.screen;
                 const auto action=ui.tap(model,settings,event.x,event.y,now);
-                if(beforeTap==Screen::Menu&&model.screen==Screen::ArcadePicker)screenChangedAt=now;
+                if(beforeTap==Screen::Menu&&model.screen==Screen::ArcadePicker) {
+                    screenChangedAt=now;
+                    touchMode=TouchMode::Picker;
+                }
                 if(action==UiAction::Volume) {
                     settings.volume=(settings.volume+1)%4;speech::volume(settings.volume);
                     model.setMuted(settings.volume==0,now);saveAt=now+1000;
@@ -492,6 +556,18 @@ void appTask(void *) {
                 } else if(action==UiAction::TimingChanged)saveAt=now+1000;
                 else if(action==UiAction::Sleep)sleep=true;
             }
+        }
+        // A held row stays down. A quick tap still shows the down frame for PickerPressMs.
+        if(picker.released&&picker.pressedUntil&&now>=picker.pressedUntil) {
+            picker.pressed.reset();
+            picker.released=false;
+            picker.pressedUntil=0;
+            pickerChanged=true;
+        }
+        if(pickerChanged)model.dirty=true;
+        if(!sleep&&picker.launchAt&&now>=picker.launchAt) {
+            picker={};
+            model.enterArcade();
         }
         const bool healthy=speech::healthy();
         if(healthy!=settings.audioOk){settings.audioOk=healthy;model.dirty=true;}
@@ -512,6 +588,7 @@ void appTask(void *) {
         const bool shouldDim=now-activity>DimAfterMs;
         if(shouldDim!=dimmed){display_dim(shouldDim);dimmed=shouldDim;}
         if(sleep||(now-activity>SleepAfterMs&&!speech::busy())) {
+            picker={};
             if(saveAt){saveSettings(settings,model.timing);saveAt=0;}
             sleepDevice(model,display);activity=lastLoop=nowMs();dimmed=false;display_dim(false);
             nextBatteryRead=nextPowerRead=0;
@@ -539,9 +616,13 @@ void appTask(void *) {
             model.dirty=true;
         // Show the card sinking on the very next frame, not up to one frame late.
         const bool pressedNow=received&&event.type==EventType::Press;
-        if(model.dirty&&(pressedNow||now-lastFrame>=33)) {
-            ui.draw(model,settings,now,batteryPercent,power);
+        if(model.dirty&&(pickerChanged||pressedNow||now-lastFrame>=33)) {
+            ui.draw(model,settings,now,batteryPercent,power,picker.pressed);
             model.dirty=!display.present(gfx);
+            if(!model.dirty&&model.screen==Screen::ArcadePicker) {
+                if(picker.pressed&&!picker.pressedUntil)picker.pressedUntil=nowMs()+PickerPressMs;
+                if(!picker.pressed&&picker.launch&&!picker.launchAt)picker.launchAt=nowMs()+PickerReleaseMs;
+            }
             lastFrame=now;
         }
     }
