@@ -11,6 +11,9 @@ built with **ESP-IDF 5.5.5**. Boots directly into LUISTER, LEES, and BOUW.
   model `eleven_v4`, and plain Dutch spelling.
 - **466 × 466 native RGB565 graphics**, anti-aliased letter masks, and original
   72 × 72 pictures with full alpha. No shared 256-colour palette or 2× canvas.
+  Word pictures and UI masks are individually zlib-compressed in flash. The
+  renderer keeps up to 18 decoded images in PSRAM. Arcade games draw
+  indexed pixel art from flash at 2× scale.
 - In-game cards have smooth corners and subtle depth. Reading letters share a
   consistent baseline/x-height, while BOUW tiles centre each glyph in its box.
   Pictures scale to 96–104 pixels with

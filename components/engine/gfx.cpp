@@ -191,6 +191,40 @@ void Gfx::blit(const Color *src, int w, int h, int x, int y, bool use_key, Color
     markDirty(x, y, cw, ch);
 }
 
+void Gfx::blitIndexed2x(const uint8_t *src, const Color *palette, int w, int h,
+                        int x, int y, bool transparent)
+{
+    int left = x, top = y, width = 2 * w, height = 2 * h;
+    if (!clip(left, top, width, height)) return;
+    const int first = left - x, last = first + width;
+    for (int row = top; row < top + height;) {
+        const auto *indices = src + (row - y) / 2 * w;
+        auto *dst = fb_ + row * W + left;
+        const bool pair = (row - y) % 2 == 0 && row + 1 < top + height;
+        for (int col = first; col < last;) {
+            const auto index = indices[col / 2];
+            const int count = col % 2 == 0 && col + 1 < last ? 2 : 1;
+            if (!transparent || index != 0) {
+                const auto color = palette[index];
+                dst[0] = color;
+                if (count == 2) dst[1] = color;
+                if (pair && transparent) {
+                    dst[W] = color;
+                    if (count == 2) dst[W + 1] = color;
+                }
+            }
+            dst += count;
+            col += count;
+        }
+        if (pair && !transparent) {
+            auto *start = fb_ + row * W + left;
+            std::memcpy(start + W, start, width * sizeof(Color));
+        }
+        row += pair ? 2 : 1;
+    }
+    markDirty(left, top, width, height);
+}
+
 void Gfx::blitAlpha(const Color *src, const uint8_t *alpha, int w, int h, int x, int y)
 {
     int sx = 0, sy = 0, cw = w, ch = h;

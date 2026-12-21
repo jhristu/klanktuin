@@ -57,6 +57,9 @@ public:
     // Blit a w*h RGB565 (byte-swapped) image. Pixels equal to `key` are skipped
     // when `use_key` is set.
     void blit(const Color *src, int w, int h, int x, int y, bool use_key = false, Color key = 0);
+    // Blit an indexed image at 2× nearest-neighbor scale. Index zero can be transparent.
+    void blitIndexed2x(const uint8_t *src, const Color *palette, int w, int h,
+                       int x, int y, bool transparent);
     // Blit with 8-bit alpha (0 = skip, 255 = copy, in between = blend with what's there).
     void blitAlpha(const Color *src, const uint8_t *alpha, int w, int h, int x, int y);
     // 5x7 bitmap font, `scale` >= 1. `bold` thickens strokes horizontally by

@@ -5,6 +5,8 @@
 namespace kt {
 struct Image { uint32_t offset, packedBytes; uint16_t w, h; bool mask; };
 extern const size_t maxImageBytes;
+// 256 RGB565 entries (index zero is clear when masked), then w*h palette indices.
+struct ArcadeArt { uint32_t offset; uint8_t x, y, w, h; bool masked; };
 enum class Encoding : uint8_t { Pcm16, Mulaw };
 struct Clip { uint32_t offset, bytes, rate; Encoding encoding; };
 struct Word { uint16_t id, picture, clip; uint8_t length; uint8_t tiles[8]; const char *text; };

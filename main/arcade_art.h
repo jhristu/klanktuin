@@ -5,6 +5,13 @@
 #include "seaside.h"
 
 namespace kt {
+inline void drawArcadeArt(wc::Gfx &gfx, const ArcadeArt &art, int x = 0, int y = 0) {
+    constexpr int PaletteBytes = 256 * sizeof(wc::Color);
+    const auto *data = assets + art.offset;
+    gfx.blitIndexed2x(data + PaletteBytes, reinterpret_cast<const wc::Color *>(data), art.w, art.h,
+                     x + 2 * art.x, y + 2 * art.y, art.masked);
+}
+
 inline void drawBreakIntro(wc::Gfx &gfx, int opacity) {
     const auto fade = [opacity](wc::Color color) -> wc::Color {
         const uint16_t raw = (color << 8) | (color >> 8);
