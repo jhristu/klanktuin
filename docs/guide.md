@@ -2,8 +2,9 @@
 
 ## Install or update
 
-You need a **Waveshare ESP32-S3-Touch-AMOLED-1.75** with **32 MiB flash**,
-a USB data cable, Python 3, and ESP-IDF
+You need a
+**[Waveshare ESP32-S3-Touch-AMOLED-1.75C](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75C)**
+with **32 MiB flash**, a USB data cable, Python 3, and ESP-IDF
 5.5.5 for the ESP32-S3. Set `IDF_PATH` if ESP-IDF is outside `~/esp/esp-idf`.
 
 **Back up your games and settings first.** Installation replaces the existing

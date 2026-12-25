@@ -1,8 +1,16 @@
 # Klanktuin
 
-Klanktuin is a Dutch reading game for a round ESP32 watch. It's for children
-aged 5–8 who are starting to sound out words. All 350 words, their pictures
-and recordings fit on the watch, so you can play offline.
+<img src="docs/hardware/klanktuin-in-hand.jpg" align="left" width="42%" hspace="32" alt="The watch in a child's hand, showing Bouw: a palm tree picture above the tiles p, m, l and a">
+
+Klanktuin is a Dutch reading game for the
+**[Waveshare ESP32-S3-Touch-AMOLED-1.75C](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75C)**
+watch. It's for children aged 5–8 who are starting to sound out words. All 350
+words, their pictures and recordings fit on the watch, so you can play offline.
+
+<br clear="all">
+<br>
+
+There are three modes to play, and each one fills the round screen:
 
 <p align="center">
   <img src="docs/screenshots/luister.png" width="30%" alt="Luister: choose between ei, k, f and n">
@@ -43,7 +51,8 @@ Tap to fly between the pipes in **Flappy Bird**, steer with your wrist in
 
 ## Run it on a watch
 
-Klanktuin replaces the firmware on the **Waveshare ESP32-S3-Touch-AMOLED-1.75**
+Klanktuin replaces the firmware on the
+**[Waveshare ESP32-S3-Touch-AMOLED-1.75C](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75C)**
 with 32 MiB flash. The [setup guide](docs/guide.md) covers USB installation,
 controls, break timers and the optional Gemini voice tutor.
 
